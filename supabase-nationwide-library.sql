@@ -329,7 +329,7 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('daegu:dalseolib', '대구', '달서구립도서관', 'https://library.daegu.go.kr/dalseolib/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
   ('daegu:yonghak', '대구', '수성구립 용학·수성못그림책·무학숲·파동도서관', 'https://library.daegu.go.kr/yonghak/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
   ('daegu:gosan', '대구', '수성구립 고산도서관', 'https://library.daegu.go.kr/gosan/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
-  ('daegu:gw', '대구', '삼국유사군위도서관', 'https://library.daegu.go.kr/gw/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:gw', '대구', '삼국유사군위도서관', 'https://library.daegu.go.kr/gw/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null)
 on conflict (lib_key) do update
   set region = excluded.region, name = excluded.name, site = excluded.site,
       built = excluded.built, note = excluded.note;

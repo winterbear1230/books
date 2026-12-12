@@ -308,7 +308,28 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('jeonbuk',       '전북', '전북특별자치도교육청 통합도서관', 'https://lib.jbe.go.kr/', false, null),
   ('gyeongbuk',     '경북', '경북도서관', 'https://www.gb.go.kr/lib/main.tc', false, null),
   ('gyeongnam',     '경남', '경남교육청 통합도서관', 'https://lib.gne.go.kr/', false, null),
-  ('sejong',        '세종', '세종시립도서관', 'https://lib.sejong.go.kr/', false, null)
+  ('sejong',        '세종', '세종시립도서관', 'https://lib.sejong.go.kr/', false, null),
+  ('daegu:beomeo', '대구', '수성구립 도서관(범어·황금책문화센터 등)', 'https://library.daegu.go.kr/beomeo/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:jungang', '대구', '국채보상운동기념도서관(중구)', 'https://library.daegu.go.kr/jungang/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:228', '대구', '대구광역시립2.28학생도서관(동구)', 'https://library.daegu.go.kr/228/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:228lib', '대구', '2.28민주운동기념회관(중구)', 'https://library.daegu.go.kr/228lib/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:dalseong', '대구', '대구광역시립달성도서관(달성군)', 'https://library.daegu.go.kr/dalseong/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:duryu', '대구', '대구광역시립두류도서관(달서구)', 'https://library.daegu.go.kr/duryu/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:bukbu', '대구', '대구광역시립북부도서관(북구)', 'https://library.daegu.go.kr/bukbu/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:seobu', '대구', '대구광역시립서부도서관(서구)', 'https://library.daegu.go.kr/seobu/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:nambu', '대구', '대구광역시립남부도서관(남구)', 'https://library.daegu.go.kr/nambu/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:dongbu', '대구', '대구광역시립동부도서관(동구)', 'https://library.daegu.go.kr/dongbu/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:donggu', '대구', '동구립도서관(신천·안심)', 'https://library.daegu.go.kr/donggu/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:bukdh', '대구', '북구립 대현도서관', 'https://library.daegu.go.kr/bukdh/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:bukgs', '대구', '북구립 구수산도서관', 'https://library.daegu.go.kr/bukgs/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:dotory', '대구', '북구립 도토리도서관', 'https://library.daegu.go.kr/dotory/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:buktj', '대구', '북구립 태전도서관', 'https://library.daegu.go.kr/buktj/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:yeonam', '대구', '북구립 연암도서관', 'https://library.daegu.go.kr/yeonam/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:buksb', '대구', '북구립 서변숲도서관', 'https://library.daegu.go.kr/buksb/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:dalseolib', '대구', '달서구립도서관', 'https://library.daegu.go.kr/dalseolib/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:yonghak', '대구', '수성구립 용학·수성못그림책·무학숲·파동도서관', 'https://library.daegu.go.kr/yonghak/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:gosan', '대구', '수성구립 고산도서관', 'https://library.daegu.go.kr/gosan/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
+  ('daegu:gw', '대구', '삼국유사군위도서관', 'https://library.daegu.go.kr/gw/intro/search/index.do?menu_idx=9&booktype=BOOK&title=', true, null),
 on conflict (lib_key) do update
   set region = excluded.region, name = excluded.name, site = excluded.site,
       built = excluded.built, note = excluded.note;
@@ -354,14 +375,17 @@ returns text
 language sql
 immutable
 as $$
-  select case p_lib
-    when 'daegu-beomeo'  then 'https://library.daegu.go.kr/beomeo/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&libraryCodes=BD&title=' || private.nw_urlencode(p_q)
-    when 'daegu-suseong' then 'https://library.daegu.go.kr/suseong/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&title=' || private.nw_urlencode(p_q)
-    when 'busan'         then 'https://library.busan.go.kr/busanlibrary/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&search_text=' || private.nw_urlencode(p_q)
-    when 'ulsan'         then 'https://library.ulsan.go.kr/lib/lib/unit/search/localList.do?searchword=' || private.nw_urlencode(p_q)
-    when 'daejeon'       then 'https://www.u-library.kr/search/tot/result?st=KWRD&si=TOTAL&lmt0=TOTAL&searchType=tot&q=' || private.nw_urlencode(p_q)
-    when 'jeju'          then 'https://www.jeju.go.kr/tool/lib/search.jsp?q=' || private.nw_urlencode(p_q)
-    when 'cne'           then 'https://lib.cne.go.kr/api/srch/bookSearch.do?menuId=MNU_0000000000000031&searchTxt=' || private.nw_urlencode(p_q)
+  select case
+    when p_lib = 'daegu-beomeo'  then 'https://library.daegu.go.kr/beomeo/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&libraryCodes=BD&title=' || private.nw_urlencode(p_q)
+    when p_lib = 'daegu-suseong' then 'https://library.daegu.go.kr/suseong/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&title=' || private.nw_urlencode(p_q)
+    -- 대구 나머지 구·군 도서관: lib_key 를 'daegu:서브주소' 로 받습니다 (예: daegu:dalseolib)
+    when p_lib ~ '^daegu:[a-z0-9]{1,20}$'
+         then 'https://library.daegu.go.kr/' || split_part(p_lib, ':', 2) || '/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&title=' || private.nw_urlencode(p_q)
+    when p_lib = 'busan'         then 'https://library.busan.go.kr/busanlibrary/intro/search/index.do?menu_idx=9&viewPage=1&booktype=BOOK&search_text=' || private.nw_urlencode(p_q)
+    when p_lib = 'ulsan'         then 'https://library.ulsan.go.kr/lib/lib/unit/search/localList.do?searchword=' || private.nw_urlencode(p_q)
+    when p_lib = 'daejeon'       then 'https://www.u-library.kr/search/tot/result?st=KWRD&si=TOTAL&lmt0=TOTAL&searchType=tot&q=' || private.nw_urlencode(p_q)
+    when p_lib = 'jeju'          then 'https://www.jeju.go.kr/tool/lib/search.jsp?q=' || private.nw_urlencode(p_q)
+    when p_lib = 'cne'           then 'https://lib.cne.go.kr/api/srch/bookSearch.do?menuId=MNU_0000000000000031&searchTxt=' || private.nw_urlencode(p_q)
     else null
   end;
 $$;
@@ -899,14 +923,14 @@ begin
     select j.query into v_q from private.nw_lib_jobs j where j.request_id = v_id;
     v_q := coalesce(v_q, '');
 
-    v_items := case v_lib
-      when 'daegu-beomeo'  then private.nw_parse_daegu(v_body, v_q)
-      when 'daegu-suseong' then private.nw_parse_daegu(v_body, v_q)
-      when 'busan'         then private.nw_parse_busan(v_body, v_q)
-      when 'ulsan'         then private.nw_parse_ulsan(v_body, v_q)
-      when 'daejeon'       then private.nw_parse_daejeon(v_body, v_q)
-      when 'jeju'          then private.nw_parse_jeju(v_body, v_q)
-      when 'cne'           then private.nw_parse_cne(v_body, v_q)
+    v_items := case
+      when v_lib in ('daegu-beomeo', 'daegu-suseong') then private.nw_parse_daegu(v_body, v_q)
+      when v_lib like 'daegu:%'                       then private.nw_parse_daegu(v_body, v_q)
+      when v_lib = 'busan'                            then private.nw_parse_busan(v_body, v_q)
+      when v_lib = 'ulsan'                            then private.nw_parse_ulsan(v_body, v_q)
+      when v_lib = 'daejeon'                          then private.nw_parse_daejeon(v_body, v_q)
+      when v_lib = 'jeju'                             then private.nw_parse_jeju(v_body, v_q)
+      when v_lib = 'cne'                              then private.nw_parse_cne(v_body, v_q)
       else '[]'::jsonb
     end;
 

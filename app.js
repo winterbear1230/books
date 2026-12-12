@@ -67,6 +67,69 @@
       site: 'https://www.jeju.go.kr/lib/service/search/simple.htm?q=' }
   ];
 
+  /* 전국 공공도서관 목록 (libraries-kr.js) ------------------------------------
+     '도서관 찾기'는 이 목록을 검색해 보여 주고, ★로 즐겨찾기에 담습니다.
+     배열 한 줄: [도서관명, 시도, 시군구, 홈페이지, 실시간엔진] */
+  var KR_ROWS = (window.KR_LIBS && window.KR_LIBS.length) ? window.KR_LIBS : [];
+  var KR_LIBS = [];
+  var LIB_BY_KEY = {};
+
+  (function indexLibraries() {
+    var i;
+    for (i = 0; i < LIBS.length; i++) LIB_BY_KEY[LIBS[i].key] = LIBS[i];
+    for (i = 0; i < KR_ROWS.length; i++) {
+      var row = KR_ROWS[i] || [];
+      var nm = String(row[0] == null ? '' : row[0]).trim();
+      if (!nm) continue;
+      var engine = String(row[4] == null ? '' : row[4]).trim();
+      var it = {
+        key: 'k' + i,
+        name: nm,
+        region: String(row[1] == null ? '' : row[1]).trim(),
+        sigungu: String(row[2] == null ? '' : row[2]).trim(),
+        site: String(row[3] == null ? '' : row[3]).trim(),
+        engine: engine,
+        built: !!engine,
+        nw: true
+      };
+      KR_LIBS.push(it);
+      LIB_BY_KEY[it.key] = it;
+    }
+  })();
+
+  /* 서버(nw_library_list)가 알려 주는 실시간 조회 가능 목록.
+     새 SQL을 아직 넣지 않은 서버라면 함수가 없으므로, 아래 기본 목록만 씁니다. */
+  var LIVE_FALLBACK = { busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1 };
+  var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
+  var serverLiveAsked = false;
+  var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)
+
+  function liveOk(engine) {
+    if (!engine) return false;
+    if (liveDenied[engine]) return false;
+    if (serverLive) return !!serverLive[engine];
+    return !!LIVE_FALLBACK[engine];
+  }
+
+  function askServerLibraries() {
+    if (serverLiveAsked || !isRemote()) return;
+    serverLiveAsked = true;
+    Promise.resolve()
+      .then(function () { return rpc('nw_library_list', {}); })
+      .then(function (res) {
+        var map = {}, n = 0;
+        if (Array.isArray(res)) {
+          res.forEach(function (l) {
+            if (l && l.key && l.built) { map[l.key] = 1; n += 1; }
+          });
+        }
+        if (n) serverLive = map;   // 서버가 알려 준 목록이 있을 때만 교체
+        renderLibFavs();
+        if ($('libPicker') && !$('libPicker').hidden) renderLibPicker();
+      })
+      .catch(function () { serverLive = null; });
+  }
+
   var SHEET_IDS = {
     add: 'addSheet',
     book: 'bookSheet',
@@ -227,8 +290,23 @@
   function apiBase() { return String(CONFIG.SUPABASE_URL).replace(/\/+$/, ''); }
 
   function libInfo(key) {
-    for (var i = 0; i < LIBS.length; i++) if (LIBS[i].key === key) return LIBS[i];
-    return null;
+    return LIB_BY_KEY[key] || null;
+  }
+
+  /* 도서관 찾기 시트에 보여 줄 '지역 통합' 항목은 이미 따로 있습니다.
+     (범어·수성은 전국 목록에 개별 도서관으로 들어 있어 통합 항목을 쓰지 않습니다) */
+  var AGG_HIDDEN = { 'daegu-beomeo': 1, 'daegu-suseong': 1 };
+
+  function libRegions() {
+    var order = ['서울', '부산', '인천', '대구', '대전', '광주', '울산', '세종',
+      '경기', '경남', '경북', '충남', '전남', '전북', '충북', '강원', '제주'];
+    var has = {};
+    var i;
+    for (i = 0; i < LIBS.length; i++) if (!AGG_HIDDEN[LIBS[i].key]) has[LIBS[i].region] = 1;
+    for (i = 0; i < KR_LIBS.length; i++) has[KR_LIBS[i].region] = 1;
+    var out = ['전체'];
+    for (i = 0; i < order.length; i++) if (has[order[i]]) out.push(order[i]);
+    return out;
   }
 
   function readFavs() {
@@ -532,11 +610,16 @@
 
   function render() {
     var shelves = $('shelves');
-    shelves.innerHTML = '';
+    /* 다시 그려도 보던 위치가 그대로이도록 스크롤을 기억합니다 */
+    var top = shelves ? shelves.scrollTop : 0;
+    var y = window.scrollY || window.pageYOffset || 0;
+    if (shelves) shelves.innerHTML = '';
     syncTabTheme();
     updateChrome();
     if (state.tab === 'wish') renderWishInto(shelves);
     else renderShelfInto(shelves);
+    if (shelves && top) shelves.scrollTop = top;
+    if (y) { try { window.scrollTo(0, y); } catch (e) {} }
   }
 
   /* 독서완료와 위시리스트를 배경색으로도 구분합니다 (크림 ↔ 연보라) */
@@ -585,11 +668,21 @@
       if (sel.length) {
         $('libHint').innerHTML = '선택한 <b>' + sel.length + '권</b>을 도서관에서 찾아볼까요?';
       } else {
-        var favName = state.favs.length ? libInfo(state.favs[0]).name : '';
+        var favInfo = state.favs.length ? libInfo(state.favs[0]) : null;
+        var favName = favInfo ? favInfo.name : '';
         $('libHint').innerHTML = state.favs.length
           ? '담아 둔 책 <b>' + state.wish.length + '권</b>을 <b>' + favName + (state.favs.length > 1 ? ' 외 ' + (state.favs.length - 1) + '곳' : '') + '</b>에서 빌릴 수 있는지 청구기호와 함께 찾아봐요.'
           : '아래에서 <b>도서관을 즐겨찾기</b>로 담으면 담아 둔 책을 바로 대출 조회할 수 있어요.';
       }
+    }
+
+    /* 선택한 책을 한 번에 지우는 버튼 */
+    var selDel = $('wishSelDel');
+    if (selDel) {
+      var selN = Object.keys(state.wishSel).filter(function (k) { return state.wishSel[k]; }).length;
+      selDel.hidden = !isWish || !selN;
+      selDel.textContent = selN ? selN + '권 삭제' : '선택 삭제';
+      selDel.setAttribute('aria-label', selN ? '선택한 ' + selN + '권 위시리스트에서 지우기' : '선택 삭제');
     }
     renderLibFavs();
   }
@@ -708,6 +801,7 @@
       if (!q) return true;
       return (w.title + ' ' + w.author).toLowerCase().indexOf(q) >= 0;
     });
+    if (state.wishSort === 'manual') return list;   // 내가 끌어서 정한 순서 그대로
     list.sort(function (a, b) {
       if (state.wishSort === 'title') {
         return a.title.localeCompare(b.title, 'ko');
@@ -754,7 +848,9 @@
 
   function wishCard(item) {
     var box = document.createElement('div');
-    box.className = 'wish-item';
+    var picked = !!state.wishSel[item.id];
+    box.className = 'wish-item' + (picked ? ' is-picked' : '');
+    box.setAttribute('data-id', item.id);
 
     var coverBtn = document.createElement('button');
     coverBtn.type = 'button';
@@ -769,11 +865,11 @@
 
     var sel = document.createElement('button');
     sel.type = 'button';
-    sel.className = 'wish-sel' + (state.wishSel[item.id] ? ' on' : '');
+    sel.className = 'wish-sel' + (picked ? ' on' : '');
     sel.textContent = '✓';
     sel.title = '도서관 조회에 넣기';
-    sel.setAttribute('aria-label', '도서관 조회에 넣기');
-    sel.setAttribute('aria-pressed', state.wishSel[item.id] ? 'true' : 'false');
+    sel.setAttribute('aria-label', (item.title || '') + ' 도서관 조회에 넣기');
+    sel.setAttribute('aria-pressed', picked ? 'true' : 'false');
     sel.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -782,6 +878,9 @@
 
     box.appendChild(coverBtn);
     box.appendChild(sel);
+
+    /* 끌어서 순서 바꾸기 (마우스·터치 모두) */
+    box.addEventListener('pointerdown', wishPointerDown);
     return box;
   }
 
@@ -793,8 +892,191 @@
   }
 
   function toggleWishSel(id) {
-    state.wishSel[id] = !state.wishSel[id];
+    if (state.wishSel[id]) delete state.wishSel[id];
+    else state.wishSel[id] = true;
+    syncWishSelUI(id);
+  }
+
+  /* 책장을 다시 그리지 않고 그 책 카드와 위쪽 안내만 새로 고칩니다
+     (아래쪽 책을 연달아 골라도 화면이 맨 위로 튀지 않습니다) */
+  function syncWishSelUI(id) {
+    var on = !!state.wishSel[id];
+    var cards = document.querySelectorAll('.wish-item');
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute('data-id') !== id) continue;
+      cards[i].classList.toggle('is-picked', on);
+      var b = cards[i].querySelector('.wish-sel');
+      if (b) {
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      break;
+    }
+    updateChrome();
+  }
+
+  function syncWishChips() {
+    var box = $('sortsWish');
+    if (!box) return;
+    var chips = box.querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('is-on', chips[i].getAttribute('data-wsort') === state.wishSort);
+    }
+  }
+
+  /* ---- 선택한 책 한 번에 지우기 (되돌리기 가능) ---- */
+  function deleteSelectedWish() {
+    var ids = Object.keys(state.wishSel).filter(function (k) { return state.wishSel[k]; });
+    if (!ids.length) return;
+    if (!window.confirm(ids.length + '권을 위시리스트에서 지울까요?\n지운 뒤에도 되돌릴 수 있어요.')) return;
+
+    var removed = [];
+    state.wish.forEach(function (w, i) {
+      if (ids.indexOf(w.id) >= 0) removed.push({ item: w, at: i });
+    });
+    state.wish = state.wish.filter(function (w) { return ids.indexOf(w.id) < 0; });
+    state.wishSel = {};
+    cacheWish();
     render();
+
+    toastAction(removed.length + '권을 지웠어요', '되돌리기', function () {
+      removed.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (r) {
+        var at = Math.min(r.at, state.wish.length);
+        state.wish.splice(at, 0, r.item);
+      });
+      cacheWish();
+      render();
+      toast('되돌렸어요');
+    }, 8000);
+  }
+
+  /* ---- 위시리스트 드래그로 순서 바꾸기 ---- */
+  var WISH_DRAG = { node: null, id: '', active: false, moved: false, mouse: false, timer: null, scrollTimer: null, lastY: 0 };
+
+  function blockTouchScroll(e) { if (e.cancelable) e.preventDefault(); }
+
+  function startWishAutoScroll() {
+    if (WISH_DRAG.scrollTimer) return;
+    WISH_DRAG.scrollTimer = setInterval(function () {
+      if (!WISH_DRAG.active) return;
+      var shelves = $('shelves');
+      if (!shelves || !WISH_DRAG.lastY) return;
+      var r = shelves.getBoundingClientRect();
+      if (WISH_DRAG.lastY < r.top + 72) shelves.scrollTop -= 12;
+      else if (WISH_DRAG.lastY > r.bottom - 72) shelves.scrollTop += 12;
+    }, 40);
+  }
+
+  function beginWishDrag() {
+    if (!WISH_DRAG.node || WISH_DRAG.active) return;
+    WISH_DRAG.active = true;
+    WISH_DRAG.node.classList.add('is-dragging');
+    document.body.classList.add('wish-dragging');
+    document.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    startWishAutoScroll();
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+  }
+
+  function wishDragCleanup() {
+    var d = WISH_DRAG;
+    if (d.timer) { clearTimeout(d.timer); d.timer = null; }
+    if (d.scrollTimer) { clearInterval(d.scrollTimer); d.scrollTimer = null; }
+    document.removeEventListener('pointermove', onWishDragMove, true);
+    document.removeEventListener('pointerup', onWishDragEnd, true);
+    document.removeEventListener('pointercancel', onWishDragEnd, true);
+    document.removeEventListener('touchmove', blockTouchScroll, { passive: false });
+    document.body.classList.remove('wish-dragging');
+    if (d.node) d.node.classList.remove('is-dragging');
+    d.node = null; d.id = ''; d.active = false; d.moved = false; d.mouse = false; d.lastY = 0;
+  }
+
+  function wishPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('.wish-sel')) return;
+
+    wishDragCleanup();
+    var d = WISH_DRAG;
+    d.node = e.currentTarget;
+    d.id = d.node.getAttribute('data-id') || '';
+    d.mouse = (e.pointerType === 'mouse');
+    d.lastY = e.clientY;
+    d._x = e.clientX;
+    d._y = e.clientY;
+    if (!d.mouse) {
+      d.timer = setTimeout(function () { d.timer = null; beginWishDrag(); }, 260);
+    }
+    document.addEventListener('pointermove', onWishDragMove, true);
+    document.addEventListener('pointerup', onWishDragEnd, true);
+    document.addEventListener('pointercancel', onWishDragEnd, true);
+  }
+
+  function onWishDragMove(e) {
+    var d = WISH_DRAG;
+    if (!d.node) return;
+    d.lastY = e.clientY;
+    var dx = e.clientX - d._x, dy = e.clientY - d._y;
+    if (!d.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (d.timer) { clearTimeout(d.timer); d.timer = null; }
+      if (d.mouse) beginWishDrag();
+      else { wishDragCleanup(); return; }   // 터치는 길게 눌러야 드래그
+    }
+    d.moved = true;
+    if (e.cancelable) e.preventDefault();
+
+    var under = document.elementFromPoint(e.clientX, e.clientY);
+    var target = (under && under.closest) ? under.closest('.wish-item') : null;
+    if (!target || target === d.node) return;
+    var r = target.getBoundingClientRect();
+    var after = e.clientY > r.top + r.height / 2;
+    var parent = target.parentNode;
+    if (!parent) return;
+    if (after) parent.insertBefore(d.node, target.nextSibling);
+    else parent.insertBefore(d.node, target);
+  }
+
+  function onWishDragEnd() {
+    var d = WISH_DRAG;
+    var wasDrag = !!(d.active && d.moved);
+    wishDragCleanup();
+    if (!wasDrag) return;
+
+    /* 드래그가 끝난 뒤 따라오는 클릭(상세 열기)을 한 번만 막습니다 */
+    var killer = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
+    document.addEventListener('click', killer, true);
+    setTimeout(function () { document.removeEventListener('click', killer, true); }, 360);
+
+    commitWishOrder();
+  }
+
+  function commitWishOrder() {
+    var shelves = $('shelves');
+    if (!shelves) return;
+    var nodes = shelves.querySelectorAll('.wish-item');
+    var domIds = [];
+    for (var i = 0; i < nodes.length; i++) domIds.push(nodes[i].getAttribute('data-id'));
+    if (!domIds.length) return;
+
+    var byId = {};
+    state.wish.forEach(function (w) { byId[w.id] = w; });
+
+    var slot = 0;
+    state.wish = state.wish.map(function (w) {
+      if (domIds.indexOf(w.id) < 0) return w;
+      var id = domIds[slot];
+      slot += 1;
+      return byId[id] || w;
+    });
+
+    if (state.wishSort !== 'manual') {
+      state.wishSort = 'manual';
+      try { localStorage.setItem(KEYS.wishSort, 'manual'); } catch (e) {}
+    }
+    cacheWish();   // localStorage(lb.v1.wish) 순서까지 바로 저장
+    render();
+    syncWishChips();
+    toast('순서를 저장했어요');
   }
 
   /* 지금 보이는 위시리스트 책이 모두 선택돼 있는지 */
@@ -932,6 +1214,13 @@
     return b.indexOf('PGRST202') >= 0 || b.indexOf('Could not find the function') >= 0;
   }
 
+  /* 서버가 아직 모르는 도서관(엔진)을 부를 때 오는 오류 */
+  function isUnknownLib(err) {
+    if (!err) return false;
+    var b = String(err.body || err.message || '');
+    return b.indexOf('지원하지 않는') >= 0;
+  }
+
   /* 첫 접속에 추천 도서 142권을 위시리스트에 깔아 줍니다 (기기별 1회) */
   function seedWishlistIfEmpty() {
     var seeded = false;
@@ -1009,6 +1298,10 @@
     var info = libInfo(libKey);
     if (!info) { toast('도서관을 먼저 골라 주세요'); return; }
 
+    /* 실시간 엔진: 전국 목록의 도서관은 engine 값으로 서버에 물어봅니다 */
+    var engine = info.nw ? String(info.engine || '') : (info.built ? info.key : '');
+    var live = liveOk(engine);
+
     var selCount = Object.keys(state.wishSel).filter(function (k) { return state.wishSel[k]; }).length;
     if (!selCount && state.wish.length > 30) {
       toast('조회할 책을 먼저 선택해 주세요. (위시리스트 ' + state.wish.length + '권 전체는 한 번에 조회하지 않아요)');
@@ -1021,11 +1314,19 @@
       return;
     }
 
+    /* 지역 통합 엔진(제주·울산·충남교육청)은 그 지역 여러 도서관 결과를 함께 돌려줍니다.
+       고른 도서관의 소장본이 앞에 오도록 이름을 기억해 둡니다. */
+    var pickName = '';
+    if (engine === 'jeju' || engine === 'ulsan' || engine === 'cne') pickName = info.name;
+
     state.libSeq += 1;
     state.lib = {
       lib: libKey,
+      engine: engine,
       name: info.name,
-      built: !!info.built,
+      site: info.site || '',
+      filter: pickName,
+      built: live,
       note: info.note || '',
       items: items,          // 선택한 책 전부
       copies: {},
@@ -1039,7 +1340,7 @@
     openSheet('lib');
     renderLibSheet();
 
-    if (!info.built) {
+    if (!live) {
       state.lib.phase = 'unsupported';
       renderLibSheet();
       return;
@@ -1063,7 +1364,7 @@
       at += 1;
 
       rpc('nw_lib_check_start', {
-        p_lib: libKey,
+        p_lib: engine,
         p_queries: chunk.map(function (it) { return { key: it.key, title: it.title }; })
       }).then(function (res) {
         if (!state.lib || state.lib.seq !== seq) return;
@@ -1079,6 +1380,15 @@
         if (isMissingFunction(err)) {
           state.lib.phase = 'setup';
           state.lib.error = (err && err.message) ? String(err.message).slice(0, 120) : '';
+          renderLibSheet();
+          return;
+        }
+        /* 새 SQL을 넣지 않은 서버는 이 도서관(엔진)을 아직 모릅니다.
+           앱이 멈추지 않도록 도서관 사이트로 안내만 해 줍니다. */
+        if (isUnknownLib(err)) {
+          liveDenied[engine] = 1;
+          state.lib.phase = 'unsupported';
+          state.lib.softNote = '이 도서관의 실시간 조회는 서버 준비가 끝나면 열려요.';
           renderLibSheet();
           return;
         }
@@ -1159,7 +1469,7 @@
       var msg = st.phase === 'setup'
         ? '실시간 도서관 조회를 준비 중이에요. 잠시 뒤 다시 시도하거나, 아래 도서관 사이트에서 직접 확인해 주세요.'
         : (st.phase === 'unsupported'
-          ? '이 도서관은 아직 자동 조회를 지원하지 않아요. 아래 도서관 사이트에서 직접 확인해 주세요.'
+          ? ((st.softNote ? st.softNote + ' ' : '') + '아래 도서관 사이트에서 직접 확인해 주세요.')
           : '도서관에 물어보지 못했어요. 잠시 뒤 다시 시도해 주세요.');
       body.appendChild(el('p', 'cap-status warn', msg));
       if (st.note) body.appendChild(el('p', 'lib-note', st.note));
@@ -1204,6 +1514,11 @@
     stat(totalNone, '빌릴 수 없음', 'no');
     body.appendChild(sum);
 
+    if (st.filter) {
+      body.appendChild(el('p', 'lib-note mine-note',
+        '「' + st.filter + '」 소장본을 먼저 보여드려요. 같은 지역 다른 도서관 결과도 함께 나와요.'));
+    }
+
     if (totalWait) {
       body.appendChild(el('p', 'cap-status', st.phase === 'done'
         ? '확인하지 못한 책이 ' + totalWait + '권 있어요. 잠시 뒤 다시 찾아봐 주세요.'
@@ -1228,6 +1543,12 @@
 
       var av = copies.filter(function (c) { return c.available; });
       if (!av.length) return;   // 대출 중인 책은 아래에 모아서
+
+      if (st.filter) {
+        av.sort(function (a, b) {
+          return (copyIsMine(b.location, st.filter) ? 1 : 0) - (copyIsMine(a.location, st.filter) ? 1 : 0);
+        });
+      }
 
       av.sort(function (a, b) { return titleScore(a.title, it.title) - titleScore(b.title, it.title); });
 
@@ -1281,6 +1602,17 @@
     body.appendChild(libSiteLink(st));
   }
 
+  /* 소장 위치 문자열에 고른 도서관 이름이 들어 있는지 (지역 통합 검색용) */
+  function normLocText(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+
+  function copyIsMine(loc, name) {
+    var a = normLocText(loc), b = normLocText(name);
+    if (!a || !b) return false;
+    if (a.indexOf(b) >= 0) return true;
+    var b2 = b.replace(/도서관$/, '');
+    return b2.length >= 2 && a.indexOf(b2) >= 0;
+  }
+
   /* 소장본 한 건: 청구기호 박스 + 자료실 위치 (나머지 원문 정보는 보여 주지 않습니다) */
   function copyRow(c) {
     var line = el('div', 'copy');
@@ -1295,6 +1627,9 @@
 
     var loc = cleanLibLoc(c.location);
     if (loc) line.appendChild(el('div', 'copy-loc', loc));
+    if (state.lib && state.lib.filter && copyIsMine(c.location, state.lib.filter)) {
+      line.appendChild(el('span', 'copy-mine', '내 도서관'));
+    }
     return line;
   }
 
@@ -1331,13 +1666,19 @@
     a.target = '_blank';
     a.rel = 'noopener';
     var info = libInfo(st.lib);
-    var base = info ? info.site : 'https://library.daegu.go.kr/';
+    var base = (st.site || (info ? info.site : '') || 'https://library.daegu.go.kr/');
     a.href = base + encodeURIComponent(st.items.length === 1 ? st.items[0].title : '');
     a.textContent = st.name + ' 사이트에서 직접 보기';
     return a;
   }
 
   /* ---- 즐겨찾기 도서관 버튼 + 도서관 찾기 시트 ---- */
+  function libRegionLabel(info) {
+    if (!info) return '';
+    if (info.nw) return info.region + (info.sigungu ? ' · ' + info.sigungu : '');
+    return info.region;
+  }
+
   function renderLibFavs() {
     var box = $('libFavs');
     if (!box) return;
@@ -1352,22 +1693,42 @@
     state.favs.forEach(function (key) {
       var info = libInfo(key);
       if (!info) return;
+      var live = liveOk(info.engine || (info.built ? info.key : ''));
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'lib-btn lib-fav';
       b.setAttribute('data-lib', key);
-      b.appendChild(el('span', 'lf-name', (info.built ? '⭐ ' : '🏛 ') + info.name));
-      b.appendChild(el('span', 'lf-sub', info.region + (info.built ? '' : ' · 사이트 확인')));
+      b.appendChild(el('span', 'lf-name', (live ? '⭐ ' : '🏛 ') + info.name));
+      b.appendChild(el('span', 'lf-sub', libRegionLabel(info) + (live ? '' : ' · 사이트 확인')));
       b.addEventListener('click', function () { startLibraryLookup(key); });
       box.appendChild(b);
     });
   }
 
-  function libRegions() {
-    var seen = {}, out = ['전체'];
-    for (var i = 0; i < LIBS.length; i++) {
-      var r = LIBS[i].region;
-      if (!seen[r]) { seen[r] = 1; out.push(r); }
+  /* 도서관 찾기 목록: 검색어·지역에 맞는 도서관만 골라 냅니다 */
+  var PICK_LIMIT = 80;
+
+  function pickMatched(q, region) {
+    var out = [];
+    var i, info, hay;
+
+    /* 지역 통합 항목(서울도서관·부산 시립 통합 등)을 먼저 */
+    for (i = 0; i < LIBS.length; i++) {
+      info = LIBS[i];
+      if (AGG_HIDDEN[info.key]) continue;
+      if (region !== '전체' && info.region !== region) continue;
+      hay = (info.name + ' ' + info.region).toLowerCase();
+      if (q && hay.indexOf(q) < 0) continue;
+      out.push(info);
+    }
+
+    /* 전국 시립·구립·군립·도립·교육청 도서관 */
+    for (i = 0; i < KR_LIBS.length; i++) {
+      info = KR_LIBS[i];
+      if (region !== '전체' && info.region !== region) continue;
+      hay = (info.name + ' ' + info.region + ' ' + info.sigungu).toLowerCase();
+      if (q && hay.indexOf(q) < 0) continue;
+      out.push(info);
     }
     return out;
   }
@@ -1393,42 +1754,72 @@
 
     list.innerHTML = '';
     var q = state.pickQuery.trim().toLowerCase();
-    var shown = 0;
-    LIBS.forEach(function (info) {
-      if (state.pickRegion !== '전체' && info.region !== state.pickRegion) return;
-      if (q && (info.name + ' ' + info.region).toLowerCase().indexOf(q) < 0) return;
-      shown += 1;
 
-      var row = el('div', 'lib-row' + (info.built ? '' : ' soon'));
+    /* 검색어도 없고 지역도 '전체'면 목록을 길게 늘어놓지 않습니다 */
+    if (!q && state.pickRegion === '전체') {
+      var hint = el('p', 'lib-msg pick-empty',
+        '도서관 이름이나 동네를 입력하면 전국 공공도서관을 찾아 즐겨찾기(★)에 추가할 수 있어요.');
+      list.appendChild(hint);
+      if (KR_LIBS.length) {
+        list.appendChild(el('p', 'lib-msg pick-count', '전국 공공도서관 ' + KR_LIBS.length.toLocaleString('ko-KR') + '곳을 찾아볼 수 있어요.'));
+      }
+      return;
+    }
+
+    var found = pickMatched(q, state.pickRegion);
+    if (!found.length) {
+      list.appendChild(el('p', 'lib-msg', '찾는 도서관이 없어요. 다른 이름이나 지역으로 찾아보세요.'));
+      return;
+    }
+
+    if (found.length > PICK_LIMIT) {
+      list.appendChild(el('p', 'lib-msg pick-count',
+        found.length.toLocaleString('ko-KR') + '곳 중 앞 ' + PICK_LIMIT + '곳만 보여요. 이름이나 구·군을 더 넣어 찾아보세요.'));
+    }
+
+    found.slice(0, PICK_LIMIT).forEach(function (info) {
+      var engine = info.nw ? info.engine : (info.built ? info.key : '');
+      var live = liveOk(engine);
+      var faved = state.favs.indexOf(info.key) >= 0;
+
+      var row = el('div', 'lib-row' + (live ? ' live' : ''));
       var main = el('div', 'lr-main');
-      main.appendChild(el('div', 'lr-name', info.name));
-      main.appendChild(el('div', 'lr-region', info.region + (info.built ? ' · 실시간 조회' : ' · 사이트에서 확인')));
-      row.appendChild(main);
+      var nm = el('div', 'lr-name', info.name);
+      if (info.nw === undefined && !AGG_HIDDEN[info.key]) nm.appendChild(el('span', 'lr-agg', '지역 통합'));
+      main.appendChild(nm);
+      var sub = el('div', 'lr-region');
+      sub.appendChild(document.createTextNode(libRegionLabel(info)));
+      sub.appendChild(el('span', 'lr-badge' + (live ? ' live' : ''), live ? '실시간 조회' : (info.site ? '사이트' : '홈페이지 없음')));
+      main.appendChild(sub);
 
       var star = document.createElement('button');
       star.type = 'button';
-      star.className = 'lib-star' + (state.favs.indexOf(info.key) >= 0 ? ' on' : '');
+      star.className = 'lib-star' + (faved ? ' on' : '');
       star.textContent = '★';
       star.title = '즐겨찾기';
+      star.setAttribute('aria-pressed', faved ? 'true' : 'false');
       star.setAttribute('aria-label', info.name + ' 즐겨찾기');
       star.addEventListener('click', function () { toggleFav(info.key); });
-      row.appendChild(star);
 
       var go = document.createElement('button');
       go.type = 'button';
       go.className = 'lib-go';
-      go.textContent = info.built ? '조회' : '사이트';
+      go.textContent = live ? '조회' : '사이트';
+      if (!live && !info.site) {
+        go.disabled = true;
+        go.textContent = '정보 없음';
+      }
       go.addEventListener('click', function () {
         closeSheet('picker');
-        if (info.built) startLibraryLookup(info.key);
-        else window.open(info.site, '_blank', 'noopener');
+        if (live) startLibraryLookup(info.key);
+        else if (info.site) window.open(info.site, '_blank', 'noopener');
       });
-      row.appendChild(go);
 
+      row.appendChild(main);
+      row.appendChild(star);
+      row.appendChild(go);
       list.appendChild(row);
     });
-
-    if (!shown) list.appendChild(el('p', 'lib-msg', '찾는 도서관이 없어요. 다른 이름이나 지역으로 찾아보세요.'));
   }
 
   /* ============================================================
@@ -2915,6 +3306,8 @@
 
     // 위시리스트 전체 선택 / 선택 해제
     if ($('wishSelAll')) $('wishSelAll').addEventListener('click', toggleWishSelAll);
+    // 선택한 책 한 번에 지우기
+    if ($('wishSelDel')) $('wishSelDel').addEventListener('click', deleteSelectedWish);
 
     // 도서관 찾기 / 즐겨찾기
     $('libPickBtn').addEventListener('click', function () {
@@ -3079,6 +3472,7 @@
     state.books = readCache();
     loadWish();
     setStatus(isRemote() ? 'local' : 'offline');
+    askServerLibraries();   // 서버가 실시간 조회를 지원하는 도서관 목록 확인
     window.__fbReady = true;
   }
 

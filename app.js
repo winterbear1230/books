@@ -1785,7 +1785,10 @@
       var row = el('div', 'lib-row' + (live ? ' live' : ''));
       var main = el('div', 'lr-main');
       var nm = el('div', 'lr-name', info.name);
-      if (info.nw === undefined && !AGG_HIDDEN[info.key]) nm.appendChild(el('span', 'lr-agg', '지역 통합'));
+      if (info.nw === undefined && !AGG_HIDDEN[info.key]) {
+        nm.appendChild(document.createTextNode(' '));
+        nm.appendChild(el('span', 'lr-agg', '지역 통합'));
+      }
       main.appendChild(nm);
       var sub = el('div', 'lr-region');
       sub.appendChild(document.createTextNode(libRegionLabel(info)));

@@ -1789,7 +1789,8 @@
       main.appendChild(nm);
       var sub = el('div', 'lr-region');
       sub.appendChild(document.createTextNode(libRegionLabel(info)));
-      sub.appendChild(el('span', 'lr-badge' + (live ? ' live' : ''), live ? '실시간 조회' : (info.site ? '사이트' : '홈페이지 없음')));
+      if (live) sub.appendChild(el('span', 'lr-badge live', '실시간 조회'));
+      else if (!info.site) sub.appendChild(el('span', 'lr-badge', '홈페이지 없음'));
       main.appendChild(sub);
 
       var star = document.createElement('button');

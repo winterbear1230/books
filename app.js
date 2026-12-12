@@ -1805,19 +1805,35 @@
       star.setAttribute('aria-label', info.name + ' 즐겨찾기');
       star.addEventListener('click', function () { toggleFav(info.key); });
 
-      var go = document.createElement('button');
-      go.type = 'button';
-      go.className = 'lib-go';
-      go.textContent = live ? '조회' : '사이트';
-      if (!live && !info.site) {
-        go.disabled = true;
-        go.textContent = '정보 없음';
+      var go;
+      if (!live && info.site) {
+        go = document.createElement('a');
+        go.className = 'lib-go';
+        go.href = info.site;
+        go.target = '_blank';
+        go.rel = 'noopener noreferrer';
+        go.textContent = '사이트';
+        go.style.textDecoration = 'none';
+        go.style.display = 'inline-flex';
+        go.style.alignItems = 'center';
+        go.style.justifyContent = 'center';
+        go.addEventListener('click', function () {
+          closeSheet('picker');
+        });
+      } else {
+        go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'lib-go';
+        go.textContent = live ? '조회' : '사이트';
+        if (!live && !info.site) {
+          go.disabled = true;
+          go.textContent = '정보 없음';
+        }
+        go.addEventListener('click', function () {
+          closeSheet('picker');
+          if (live) startLibraryLookup(info.key);
+        });
       }
-      go.addEventListener('click', function () {
-        closeSheet('picker');
-        if (live) startLibraryLookup(info.key);
-        else if (info.site) window.open(info.site, '_blank', 'noopener');
-      });
 
       row.appendChild(main);
       row.appendChild(star);

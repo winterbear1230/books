@@ -677,6 +677,20 @@
   .field textarea { resize: none; min-height: 76px; }
   .field .count { float: right; font-weight: 500; color: #C3B4A4; }
 
+  /* 책 상세의 줄거리 영역 */
+  .summary-box {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+    background: #FFFDF8; border: 1px solid #EFE2D2;
+  }
+  .summary-box .sum-label {
+    font-size: 10.5px; font-weight: 800; color: #8A5E33; letter-spacing: .05em;
+  }
+  .summary-box .sum-text {
+    margin-top: 5px; font-size: 12.5px; line-height: 1.62; color: var(--ink-2);
+    white-space: pre-line; word-break: keep-all;
+  }
+  .field textarea.tall { min-height: 96px; }
+
   .rate-block {
     display: flex;
     align-items: center;
@@ -862,6 +876,35 @@
   }
   .lib-btn:active { transform: translateY(1px); }
   .lib-btn:disabled { opacity: .55; }
+
+  /* 휴관일 안내 + ‘오늘 휴관’ 배지 */
+  .closed-badge {
+    display: inline-block;
+    padding: 2px 6px; border-radius: 7px;
+    background: #FCE8E6; border: 1px solid #E6A29B;
+    color: #B3261E; font-size: 10px; font-weight: 800; letter-spacing: -.01em;
+    line-height: 1.3; white-space: nowrap;
+  }
+  .lr-closed {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+    margin-top: 3px; font-size: 10.5px; line-height: 1.35; color: #7C6A56;
+  }
+  .lr-closed.unknown { color: #B3A392; }
+  .lf-closed {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+    margin-top: 1px; font-size: 9.5px; font-weight: 600; line-height: 1.3; color: #8A6B4C;
+    text-align: left;
+  }
+  .lf-closed .closed-badge { font-size: 9px; padding: 1px 5px; }
+  .lib-fav { height: auto; min-height: 46px; }
+  .lib-closed-banner {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    margin: 0 0 10px; padding: 8px 10px; border-radius: 11px;
+    background: #FFF8EC; border: 1px solid #F0DFC4;
+    font-size: 11.5px; line-height: 1.4; color: #6B5232;
+  }
+  .lib-closed-banner .lcb-cal { font-size: 12px; }
+  .lib-closed-banner .lcb-text { flex: 1; min-width: 0; }
 
   /* 즐겨찾기 도서관 버튼 (이름 + 별) */
   .lib-fav { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; }
@@ -1514,6 +1557,10 @@
         <textarea id="dReview" maxlength="200" placeholder="이 책을 한 줄로 남겨 보세요"></textarea>
       </label>
 
+      <label class="field" style="margin-top:10px"><span>줄거리 <em class="count" id="dSummaryCount">0/300</em></span>
+        <textarea id="dSummary" class="tall" maxlength="300" placeholder="책 소개나 줄거리를 간단히 적어 두세요. 표지 검색으로 담으면 자동으로 채워지기도 해요."></textarea>
+      </label>
+
       <div class="sheet-actions">
         <button class="btn danger" id="dDelete" type="button">삭제</button>
         <button class="btn primary" id="dSave" type="button">독서완료에 꽂기</button>
@@ -1592,6 +1639,10 @@
           <div id="wDate" style="font-size:11.5px;color:var(--ink-3);margin-top:10px"></div>
         </div>
       </div>
+      <div class="summary-box" id="wSummaryBox" hidden>
+        <div class="sum-label">줄거리</div>
+        <div class="sum-text" id="wSummaryText"></div>
+      </div>
       <div class="sheet-actions">
         <button class="btn danger" id="wDelete" type="button">빼기</button>
         <button class="btn primary" id="wRead" type="button">읽음 · 독서완료로</button>
@@ -1639,7 +1690,7 @@
 <script>
   /* 이미 폰에 깔려 있는 옛 서비스워커/캐시가 새 코드를 가로막지 않도록
      화면이 뜨기 전에 옛 캐시를 지우고, 새 서비스워커를 강제로 확인합니다. */
-  window.__FB_VERSION = 'v18';
+  window.__FB_VERSION = 'v20';
   /* ※ app.js 를 고칠 때는 아래 src 의 ?v= 숫자도 같이 올려 주세요.
         폰에 남아 있는 옛 파일이 대신 쓰이는 것을 막아 줍니다. */
   (function () {
@@ -1647,7 +1698,7 @@
       if (window.caches && caches.keys) {
         caches.keys().then(function (keys) {
           keys.forEach(function (k) {
-            if (k.indexOf('family-bookshelf-v18') !== 0) caches.delete(k);
+            if (k.indexOf('library-bookshelf-v20') !== 0) caches.delete(k);
           });
         }).catch(function () {});
       }
@@ -1661,8 +1712,8 @@
     } catch (e) {}
   })();
 </script>
-<script src="seed-books.js?v=1" defer></script>
-<script src="libraries-kr.js?v=1" defer></script>
-<script src="app.js?v=19" defer></script>
+<script src="seed-books.js?v=20" defer></script>
+<script src="libraries-kr.js?v=20" defer></script>
+<script src="app.js?v=20" defer></script>
 </body>
 </html>

@@ -69,7 +69,7 @@
 
   /* 전국 공공도서관 목록 (libraries-kr.js) ------------------------------------
      '도서관 찾기'는 이 목록을 검색해 보여 주고, ★로 즐겨찾기에 담습니다.
-     배열 한 줄: [도서관명, 시도, 시군구, 홈페이지, 실시간엔진] */
+     배열 한 줄: [도서관명, 시도, 시군구, 홈페이지, 실시간엔진, 휴관일] */
   var KR_ROWS = (window.KR_LIBS && window.KR_LIBS.length) ? window.KR_LIBS : [];
   var KR_LIBS = [];
   var LIB_BY_KEY = {};
@@ -89,6 +89,7 @@
         sigungu: String(row[2] == null ? '' : row[2]).trim(),
         site: String(row[3] == null ? '' : row[3]).trim(),
         engine: engine,
+        closed: String(row[5] == null ? '' : row[5]).trim(),
         built: !!engine,
         nw: true
       };
@@ -1111,6 +1112,7 @@
       author: String(data.author || '').trim().slice(0, 200),
       cover: String(data.cover || '').trim(),
       memo: String(data.memo || '').trim().slice(0, 500),
+      summary: String(data.summary || '').trim().slice(0, 1000),
       source: String(data.source || '').trim().slice(0, 40),
       created_at: new Date().toISOString()
     };
@@ -1155,6 +1157,7 @@
       date: todayYmd(),
       rating: null,
       review: '',
+      summary: String(item.summary || ''),
       created_at: new Date().toISOString()
     };
 
@@ -1203,6 +1206,13 @@
       ? '담은 날 ' + String(item.created_at).slice(0, 10)
       : '';
     paintCover($('wCoverBox'), item);
+
+    /* 줄거리 — 있으면 보여 주고, 없으면 칸을 숨깁니다 */
+    var sum = String(item.summary || '').trim();
+    if ($('wSummaryBox')) {
+      $('wSummaryBox').hidden = !sum;
+      if (sum) $('wSummaryText').textContent = sum;
+    }
     openSheet('wish');
   }
 
@@ -1236,6 +1246,7 @@
         author: String(b.author || ''),
         cover: String(b.cover || ''),
         memo: String(b.memo || ''),
+        summary: String(b.summary || ''),
         source: '추천도서',
         created_at: String(b.created_at || new Date().toISOString())
       };
@@ -1244,9 +1255,29 @@
     try { localStorage.setItem(KEYS.seeded, '1'); } catch (e) {}
   }
 
+  /* 이미 추천도서 142권을 담아 둔 기기에는 줄거리가 비어 있습니다.
+     새 seed-books.js 의 줄거리를 한 번 채워 넣습니다 (있는 책만). */
+  function backfillSeedSummaries() {
+    var seed = window.LB_SEED || [];
+    if (!Array.isArray(seed) || !seed.length) return;
+    var byId = {}, byTitle = {}, changed = false;
+    seed.forEach(function (b) {
+      if (!b || !b.summary) return;
+      byId[String(b.id)] = b;
+      byTitle[normKey(b.title)] = b;
+    });
+    state.wish.forEach(function (w) {
+      if (String(w.summary || '').trim()) return;
+      var hit = byId[String(w.id)] || byTitle[normKey(w.title)];
+      if (hit) { w.summary = String(hit.summary); changed = true; }
+    });
+    if (changed) cacheWish();
+  }
+
   function loadWish() {
     state.wish = readWishCache();
     seedWishlistIfEmpty();
+    backfillSeedSummaries();
     render();
     return Promise.resolve();
   }
@@ -1464,6 +1495,16 @@
 
     $('libSheetTitle').textContent = st.name + ' 대출 조회';
 
+    /* 시트 맨 위에 이 도서관의 휴관일 안내 (오늘이 휴관일이면 빨간 배지) */
+    var libNow = libInfo(st.lib);
+    if (libNow && String(libNow.closed || '').trim()) {
+      var cban = el('div', 'lib-closed-banner');
+      cban.appendChild(el('span', 'lcb-cal', '🗓'));
+      cban.appendChild(el('span', 'lcb-text', closedNoteText(libNow.closed)));
+      if (isLibraryClosedToday(libNow.closed)) cban.appendChild(closedBadgeNode());
+      body.appendChild(cban);
+    }
+
     if (st.phase === 'setup' || st.phase === 'error' || st.phase === 'unsupported') {
       if (st.error && window.console) console.warn('[library]', st.error);
       var msg = st.phase === 'setup'
@@ -1672,6 +1713,122 @@
     return a;
   }
 
+  /* ============================================================
+     7-3b. 휴관일 — libraries-kr.js 에 실린 휴관일 글을 읽어
+           오늘(KST) 문을 닫는지 판단합니다.
+     ============================================================ */
+  var WEEK_IX = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
+  var WEEK_NAME = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* 양력 공휴일 (매년 같은 날) */
+  var FIXED_HOLIDAYS = { '1-1': 1, '3-1': 1, '5-5': 1, '6-6': 1, '8-15': 1, '10-3': 1, '10-9': 1, '12-25': 1 };
+
+  /* 음력 명절·부처님오신날의 양력 날짜 — 설날·추석은 연휴 사흘 */
+  var LUNAR_HOLIDAYS = {
+    2025: { seol: ['1-28', '1-29', '1-30'], chuseok: ['10-5', '10-6', '10-7'], buddha: ['5-5'] },
+    2026: { seol: ['2-16', '2-17', '2-18'], chuseok: ['9-24', '9-25', '9-26'], buddha: ['5-24'] },
+    2027: { seol: ['2-6', '2-7', '2-8'], chuseok: ['9-14', '9-15', '9-16'], buddha: ['5-13'] },
+    2028: { seol: ['1-26', '1-27', '1-28'], chuseok: ['10-2', '10-3', '10-4'], buddha: ['5-2'] },
+    2029: { seol: ['2-12', '2-13', '2-14'], chuseok: ['9-21', '9-22', '9-23'], buddha: ['5-20'] }
+  };
+
+  /* 한국 표준시(KST) 기준 오늘 — 기기 시간대와 상관없이 한국 날짜를 씁니다 */
+  function kstToday() {
+    var now = new Date();
+    var t = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + 9 * 3600000);
+    return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate(), w: t.getDay() };
+  }
+
+  function koreanHoliday(t) {
+    var key = t.m + '-' + t.d;
+    var y = LUNAR_HOLIDAYS[t.y];
+    if (y) {
+      if (y.seol.indexOf(key) >= 0) return 'seol';
+      if (y.chuseok.indexOf(key) >= 0) return 'chuseok';
+      if (y.buddha.indexOf(key) >= 0) return 'buddha';
+    }
+    if (FIXED_HOLIDAYS[key]) return 'fixed';
+    return '';
+  }
+
+  /* '매주 월·일요일, 매월 첫째·셋째 금요일, 법정공휴일, 설·추석 연휴' 같은
+     휴관일 글을 읽어 기계가 쓸 수 있는 모양으로 바꿉니다. */
+  function parseClosed(text) {
+    var s = String(text || '').replace(/\s*·\s*/g, '·');
+    var out = { weekly: [], nth: {}, holiday: false, holidaySun: false, seolChuseok: false, alwaysOpen: false, raw: s };
+    if (!s) return out;
+    if (s.indexOf('연중무휴') >= 0) { out.alwaysOpen = true; return out; }
+
+    var m = s.match(/매주\s*([일월화수목금토](?:·[일월화수목금토])*)\s*요일/);
+    if (m) {
+      var ds = m[1].split('·');
+      for (var i = 0; i < ds.length; i++) {
+        if (WEEK_IX[ds[i]] !== undefined && out.weekly.indexOf(WEEK_IX[ds[i]]) < 0) out.weekly.push(WEEK_IX[ds[i]]);
+      }
+    }
+
+    var re = /매월\s*((?:첫째|둘째|셋째|넷째|다섯째)(?:·(?:첫째|둘째|셋째|넷째|다섯째))*)\s*([일월화수목금토])\s*요일/g;
+    var NUM = { '첫째': 1, '둘째': 2, '셋째': 3, '넷째': 4, '다섯째': 5 };
+    var mm;
+    while ((mm = re.exec(s)) !== null) {
+      var w = WEEK_IX[mm[2]];
+      if (w === undefined) continue;
+      var arr = mm[1].split('·');
+      for (var k = 0; k < arr.length; k++) {
+        var n = NUM[arr[k]];
+        if (!n) continue;
+        if (!out.nth[w]) out.nth[w] = [];
+        if (out.nth[w].indexOf(n) < 0) out.nth[w].push(n);
+      }
+    }
+
+    if (s.indexOf('공휴일') >= 0) out.holiday = true;
+    if (/공휴일\s*\(?\s*일요일\s*포함/.test(s)) out.holidaySun = true;
+    if (s.indexOf('설·추석') >= 0 || s.indexOf('명절') >= 0) out.seolChuseok = true;
+    return out;
+  }
+
+  /* 오늘이 이 도서관의 휴관일인가 — KST 날짜·요일·공휴일을 함께 봅니다 */
+  function isLibraryClosedToday(closedText) {
+    var p = parseClosed(closedText);
+    if (!p.raw || p.alwaysOpen) return false;
+    if (/임시|폐관/.test(p.raw)) return false;
+    var t = kstToday();
+    if (p.weekly.indexOf(t.w) >= 0) return true;
+    if (p.nth[t.w] && p.nth[t.w].indexOf(Math.ceil(t.d / 7)) >= 0) return true;
+    var h = koreanHoliday(t);
+    if (p.seolChuseok && (h === 'seol' || h === 'chuseok')) return true;
+    if (p.holiday && h) return true;
+    if (p.holidaySun && t.w === 0) return true;
+    return false;
+  }
+
+  /* 화면에 쓸 짧은 휴관일 안내 — '휴관: 매주 월요일, 법정공휴일' */
+  function closedNoteText(text) {
+    var s = String(text || '').trim();
+    if (!s) return '';
+    if (/^(임시|폐관)/.test(s)) return s;
+    return '휴관: ' + s;
+  }
+
+  function closedBadgeNode() {
+    return el('span', 'closed-badge', '오늘 휴관');
+  }
+
+  /* 도서관 한 곳의 휴관일 줄 (이름 아래·버튼 안·조회 시트 위에서 같이 씁니다) */
+  function closedLineNode(info, cls) {
+    var line = el('div', cls || 'lr-closed');
+    var text = String((info && info.closed) || '').trim();
+    if (!text) {
+      line.className = (cls || 'lr-closed') + ' unknown';
+      line.appendChild(document.createTextNode('휴관일 정보 없음'));
+      return line;
+    }
+    line.appendChild(document.createTextNode(closedNoteText(text)));
+    if (isLibraryClosedToday(text)) line.appendChild(closedBadgeNode());
+    return line;
+  }
+
   /* ---- 즐겨찾기 도서관 버튼 + 도서관 찾기 시트 ---- */
   function libRegionLabel(info) {
     if (!info) return '';
@@ -1700,6 +1857,7 @@
       b.setAttribute('data-lib', key);
       b.appendChild(el('span', 'lf-name', (live ? '⭐ ' : '🏛 ') + info.name));
       b.appendChild(el('span', 'lf-sub', libRegionLabel(info) + (live ? '' : ' · 사이트 확인')));
+      if (String(info.closed || '').trim()) b.appendChild(closedLineNode(info, 'lf-closed'));
       b.addEventListener('click', function () { startLibraryLookup(key); });
       box.appendChild(b);
     });
@@ -1795,6 +1953,7 @@
       if (live) sub.appendChild(el('span', 'lr-badge live', '실시간 조회'));
       else if (!info.site) sub.appendChild(el('span', 'lr-badge', '홈페이지 없음'));
       main.appendChild(sub);
+      main.appendChild(closedLineNode(info, 'lr-closed'));
 
       var star = document.createElement('button');
       star.type = 'button';
@@ -2725,6 +2884,7 @@
         title: title,
         author: author,
         cover: c ? c.cover : '',
+        summary: c ? (c.summary || '') : '',
         source: 'capture'
       }, true);
       added += 1;
@@ -2838,6 +2998,7 @@
     $('dAuthor').value = book.author || '';
     $('dDate').value = book.date || todayYmd();
     $('dReview').value = book.review || '';
+    $('dSummary').value = book.summary || '';
     $('dCoverUrl').value = /^https?:/i.test(book.cover || '') ? book.cover : '';
     $('coverTools').hidden = true;
 
@@ -2851,6 +3012,7 @@
     $('dSave').textContent = mode === 'edit' ? '저장' : '독서완료에 꽂기';
 
     updateReviewCount();
+    updateSummaryCount();
     paintDetailCover();
     paintStars();
     openSheet('book');
@@ -2869,6 +3031,11 @@
     $('dReviewCount').textContent = n + '/200';
   }
 
+  function updateSummaryCount() {
+    var n = $('dSummary').value.length;
+    $('dSummaryCount').textContent = n + '/300';
+  }
+
   function saveBook() {
     var title = $('dTitle').value.trim();
     if (!title) {
@@ -2878,6 +3045,7 @@
     }
     var author = $('dAuthor').value.trim();
     var review = $('dReview').value.trim();
+    var summary = $('dSummary').value.trim();
     var cover = state.tmpCover || makeDefaultCover(title, author);
     var isNew = state.mode !== 'edit';
 
@@ -2889,6 +3057,7 @@
       date: $('dDate').value || todayYmd(),
       rating: state.rating,
       review: review,
+      summary: summary,
       created_at: isNew ? new Date().toISOString() : (state.editCreatedAt || new Date().toISOString())
     };
 
@@ -2954,6 +3123,7 @@
         author: author,
         cover: book.cover || '',
         memo: '',
+        summary: String(book.summary || ''),
         source: 'shelf-undo',
         created_at: new Date().toISOString()
       };
@@ -2998,6 +3168,41 @@
     return String(url).replace(/^http:/i, 'https:').replace(/&edge=curl/g, '').trim();
   }
 
+  /* 책 소개 글을 화면에 넣기 좋게 다듬습니다 (태그·줄바꿈 정리 + 길이 제한) */
+  function cleanSummary(text, max) {
+    var s = String(text || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&[a-z]+;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!s) return '';
+    max = max || 300;
+    if (s.length > max) {
+      var cut = s.slice(0, max);
+      var m = cut.match(/^[\s\S]*[.!?。？！]\s?/);
+      s = (m && m[0].length > 80) ? m[0].trim() : cut.replace(/\s+\S*$/, '') + '…';
+    }
+    return s;
+  }
+
+  /* 구글북스에서 책 소개(줄거리)를 찾아 옵니다 — 없으면 빈 글 */
+  function fetchBookSummary(title, author) {
+    var t = String(title || '').trim();
+    if (!t) return Promise.resolve('');
+    var q = 'intitle:' + t + (author ? ' inauthor:' + String(author).split(',')[0].trim() : '');
+    var url = GOOGLE_URL + '?q=' + encodeURIComponent(q) +
+      '&maxResults=5&printType=books&langRestrict=ko';
+    return fetchJSON(url).then(function (data) {
+      var items = (data && data.items) || [];
+      var i;
+      for (i = 0; i < items.length; i++) {
+        var s = cleanSummary((items[i].volumeInfo || {}).description);
+        if (s) return s;
+      }
+      return '';
+    }).catch(function () { return ''; });
+  }
+
   function searchGoogle(q) {
     var url = GOOGLE_URL + '?q=' + encodeURIComponent(q) + '&maxResults=12&printType=books&orderBy=relevance';
     return fetchJSON(url).then(function (data) {
@@ -3013,6 +3218,7 @@
           author: (v.authors || []).join(', '),
           cover: cover ? cleanCoverUrl(cover) : '',
           year: String(v.publishedDate || '').slice(0, 4),
+          summary: cleanSummary(v.description),
           source: 'Google Books'
         });
       }
@@ -3055,6 +3261,7 @@
         var prev = out[seen[key]];
         if (!prev.cover && b.cover) prev.cover = b.cover;
         if (!prev.year && b.year) prev.year = b.year;
+        if (!prev.summary && b.summary) prev.summary = b.summary;
       }
     }
     return out;
@@ -3106,6 +3313,7 @@
         author: String(b.author || ''),
         cover: String(b.cover || '').replace('/cover200/', '/cover500/').replace(/^http:/i, 'https:'),
         year: String(b.year || ''),
+        summary: cleanSummary(b.summary || b.description),
         source: '알라딘'
       };
     });
@@ -3225,9 +3433,19 @@
         cover: b.cover || '',
         date: todayYmd(),
         rating: null,
-        review: ''
+        review: '',
+        summary: b.summary || ''
       });
       if (!b.cover) toast('표지가 없어 기본 표지로 시작할게요. 표지 바꾸기에서 사진을 넣을 수 있어요.');
+      /* 알라딘 결과에는 소개 글이 없으니, 구글북스에서 줄거리를 한 번 더 찾아 봅니다 */
+      if (!b.summary) {
+        fetchBookSummary(b.title, b.author).then(function (sum) {
+          if (!sum || !$('bookSheet') || $('bookSheet').hidden) return;
+          if ($('dTitle').value.trim() !== b.title) return;   // 다른 책으로 바뀌었으면 그만
+          if ($('dSummary').value.trim()) return;             // 이미 적은 글이 있으면 그만
+          $('dSummary').value = sum;
+        });
+      }
     });
     return btn;
   }
@@ -3434,6 +3652,7 @@
       if (!state.tmpCover) paintDetailCover();
     });
     $('dReview').addEventListener('input', updateReviewCount);
+    $('dSummary').addEventListener('input', updateSummaryCount);
     $('dSave').addEventListener('click', saveBook);
     $('dDelete').addEventListener('click', deleteBook);
     $('dToWish').addEventListener('click', moveBookToWishlist);

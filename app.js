@@ -1353,6 +1353,8 @@
     state.libSeq += 1;
     state.lib = {
       lib: libKey,
+      rowKey: libKey,          // 결과가 오면 lib 은 엔진 이름으로 바뀝니다. 목록 속 도서관은 따로 기억합니다.
+      closed: String(info.closed || ''),
       engine: engine,
       name: info.name,
       site: info.site || '',
@@ -1496,12 +1498,16 @@
     $('libSheetTitle').textContent = st.name + ' 대출 조회';
 
     /* 시트 맨 위에 이 도서관의 휴관일 안내 (오늘이 휴관일이면 빨간 배지) */
-    var libNow = libInfo(st.lib);
-    if (libNow && String(libNow.closed || '').trim()) {
+    var closedText = String(st.closed || '');
+    if (!closedText) {
+      var libNow = libInfo(st.rowKey || st.lib);
+      if (libNow) closedText = String(libNow.closed || '');
+    }
+    if (closedText) {
       var cban = el('div', 'lib-closed-banner');
       cban.appendChild(el('span', 'lcb-cal', '🗓'));
-      cban.appendChild(el('span', 'lcb-text', closedNoteText(libNow.closed)));
-      if (isLibraryClosedToday(libNow.closed)) cban.appendChild(closedBadgeNode());
+      cban.appendChild(el('span', 'lcb-text', closedNoteText(closedText)));
+      if (isLibraryClosedToday(closedText)) cban.appendChild(closedBadgeNode());
       body.appendChild(cban);
     }
 

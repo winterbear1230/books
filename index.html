@@ -989,25 +989,25 @@
     transition: transform .12s ease, background .12s ease, box-shadow .12s ease;
   }
   .wish-sel.on {
-    background: #4A2E18;
-    border-color: #2E1B0C;
+    background: #9333EA;
+    border-color: #E9D5FF;
     color: #FFFFFF;
     font-size: 14px;
     transform: scale(1.14);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 3px 10px rgba(46, 27, 12, .5);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .95), 0 0 12px rgba(192, 132, 252, .85);
   }
   .wish-item.is-picked .book-cover {
     box-shadow:
-      0 0 0 3px #8A5A32,
-      0 0 0 5px rgba(255, 250, 240, .85),
-      4px 8px 14px -5px rgba(74, 50, 28, .5);
+      0 0 0 3px #C084FC,
+      0 0 14px 2px rgba(192, 132, 252, .75),
+      0 0 0 5px rgba(243, 232, 255, .9);
   }
   .wish-item.is-picked::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: 3px 6px 6px 3px;
-    background: rgba(138, 90, 50, .10);
+    background: rgba(192, 132, 252, .12);
     pointer-events: none;
     z-index: 2;
   }
@@ -1017,7 +1017,7 @@
   #shelves img { -webkit-user-drag: none; }
   .wish-item.is-dragging .book-cover {
     transform: scale(1.05) translateY(-2px);
-    box-shadow: 0 0 0 3px #8A5A32, 0 16px 26px -8px rgba(74, 46, 24, .55);
+    box-shadow: 0 0 0 3px #C084FC, 0 0 16px rgba(192, 132, 252, .7), 0 16px 26px -8px rgba(88, 28, 135, .45);
   }
   body.wish-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
   body.wish-dragging #shelves { cursor: grabbing; }
@@ -1698,7 +1698,7 @@
       if (window.caches && caches.keys) {
         caches.keys().then(function (keys) {
           keys.forEach(function (k) {
-            if (k.indexOf('library-bookshelf-v21') !== 0) caches.delete(k);
+            if (k.indexOf('library-bookshelf-v22') !== 0) caches.delete(k);
           });
         }).catch(function () {});
       }
@@ -1712,8 +1712,8 @@
     } catch (e) {}
   })();
 </script>
-<script src="seed-books.js?v=21" defer></script>
-<script src="libraries-kr.js?v=21" defer></script>
-<script src="app.js?v=21" defer></script>
+<script src="seed-books.js?v=22" defer></script>
+<script src="libraries-kr.js?v=22" defer></script>
+<script src="app.js?v=22" defer></script>
 </body>
 </html>

@@ -2652,7 +2652,7 @@
   function setSearchState(text, warn) {
     var s = $('searchState');
     s.hidden = false;
-    s.textContent = text;
+    s.innerHTML = text;
     s.className = 'search-state' + (warn ? ' warn' : '');
   }
 
@@ -2754,8 +2754,12 @@
       return directSearch(q).then(function (res) {
         $('searchBtn').disabled = false;
         if (!res.list.length) {
-          var why = '';
-          if (serverError) why = ' (서버 검색 오류: ' + serverError.slice(0, 80) + ')';
+          var missing = serverError && (serverError.indexOf('PGRST202') >= 0 || serverError.indexOf('404') >= 0);
+          if (missing) {
+            setSearchState('표지 검색 서버를 준비 중이에요. 아래 <b>직접 추가하기</b>로 제목을 넣어 담아 주세요.', true);
+            return;
+          }
+          var why = serverError ? ' (검색 서버 응답이 없어요)' : '';
           setSearchState(
             (res.failed.google && res.failed.openlib)
               ? '책을 찾지 못했어요' + why + '. 아래에서 직접 추가할 수 있어요.'

@@ -15,7 +15,7 @@ window.LB_SEED = [
 "title": "안녕이라 그랬어",
 "author": "김애란",
 "cover": "https://image.aladin.co.kr/product/36566/52/cover500/s742131582_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 13",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 13",
 "created_at": "2026-12-12T08:59:00.000Z"
 },
 {
@@ -47,7 +47,7 @@ window.LB_SEED = [
 "title": "싯다르타",
 "author": "헤르만 헤세",
 "cover": "https://image.aladin.co.kr/product/32/95/cover500/s062934786_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 6",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 6",
 "created_at": "2026-12-12T08:55:00.000Z"
 },
 {
@@ -55,7 +55,7 @@ window.LB_SEED = [
 "title": "그녀를 지키다",
 "author": "장바티스트 앙드레아",
 "cover": "https://image.aladin.co.kr/product/36072/76/cover500/8932924988_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 5",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 5",
 "created_at": "2026-12-12T08:54:00.000Z"
 },
 {
@@ -63,7 +63,7 @@ window.LB_SEED = [
 "title": "스토너",
 "author": "존 윌리엄스",
 "cover": "https://image.aladin.co.kr/product/5100/19/cover500/8925554992_3.jpg",
-"memo": "2026 올해의 추천 책 · 추천 4",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 4",
 "created_at": "2026-12-12T08:53:00.000Z"
 },
 {
@@ -71,7 +71,7 @@ window.LB_SEED = [
 "title": "슬픔의 틈새",
 "author": "이금이",
 "cover": "https://image.aladin.co.kr/product/36960/26/cover500/k092030722_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 4",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 4",
 "created_at": "2026-12-12T08:52:00.000Z"
 },
 {
@@ -111,7 +111,7 @@ window.LB_SEED = [
 "title": "삼체",
 "author": "류츠신",
 "cover": "https://image.aladin.co.kr/product/3101/36/cover500/8954430074_2.jpg",
-"memo": "2026 올해의 추천 책 · 추천 3 · 삼체 3부작 · 삼체 0 포함",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 3 · 삼체 3부작 · 삼체 0 포함",
 "created_at": "2026-12-12T08:47:00.000Z"
 },
 {
@@ -127,7 +127,7 @@ window.LB_SEED = [
 "title": "첫 여름 완주",
 "author": "김금희",
 "cover": "https://image.aladin.co.kr/product/36275/58/cover500/k692038832_3.jpg",
-"memo": "2026 올해의 추천 책 · 추천 3",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 3",
 "created_at": "2026-12-12T08:45:00.000Z"
 },
 {
@@ -183,7 +183,7 @@ window.LB_SEED = [
 "title": "내가 거기 가면 안 돼요?",
 "author": "이금이",
 "cover": "https://image.aladin.co.kr/product/11281/49/cover500/k552531890_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 2 · 2025 목록 표기: 거기, 내가 가면 안돼요?",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 2 · 2025 목록 표기: 거기, 내가 가면 안돼요?",
 "created_at": "2026-12-12T08:38:00.000Z"
 },
 {
@@ -351,7 +351,7 @@ window.LB_SEED = [
 "title": "가재가 노래하는 곳",
 "author": "델리아 오언스",
 "cover": "https://image.aladin.co.kr/product/19469/77/cover500/s012833431_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T08:17:00.000Z"
 },
 {
@@ -575,7 +575,7 @@ window.LB_SEED = [
 "title": "밤새들의 도시",
 "author": "김주혜",
 "cover": "https://image.aladin.co.kr/product/36589/26/cover500/k402039658_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:49:00.000Z"
 },
 {
@@ -591,7 +591,7 @@ window.LB_SEED = [
 "title": "불안세대",
 "author": "조너선 하이트",
 "cover": "https://image.aladin.co.kr/product/34372/90/cover500/8901285894_2.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:47:00.000Z"
 },
 {
@@ -599,7 +599,7 @@ window.LB_SEED = [
 "title": "빛과 멜로디",
 "author": "조해진",
 "cover": "https://image.aladin.co.kr/product/34592/43/cover500/k402933577_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:46:00.000Z"
 },
 {
@@ -639,7 +639,7 @@ window.LB_SEED = [
 "title": "수확자",
 "author": "닐 셔스터먼",
 "cover": "https://image.aladin.co.kr/product/31033/67/cover500/8932923043_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:41:00.000Z"
 },
 {
@@ -743,7 +743,7 @@ window.LB_SEED = [
 "title": "이반 일리치의 죽음",
 "author": "레프 톨스토이",
 "cover": "https://image.aladin.co.kr/product/33025/31/cover500/8937464381_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:28:00.000Z"
 },
 {
@@ -823,7 +823,7 @@ window.LB_SEED = [
 "title": "파과",
 "author": "구병모",
 "cover": "https://image.aladin.co.kr/product/4553/32/cover500/8991406033_1.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:18:00.000Z"
 },
 {
@@ -887,7 +887,7 @@ window.LB_SEED = [
 "title": "프로젝트 헤일메리",
 "author": "앤디 위어",
 "cover": "https://image.aladin.co.kr/product/27045/43/cover500/k692135851_3.jpg",
-"memo": "2026 올해의 추천 책 · 추천 1",
+"memo": "2025·2026 올해의 추천 책 · 2026 추천 1",
 "created_at": "2026-12-12T07:10:00.000Z"
 },
 {

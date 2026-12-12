@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>전국 도서관 독서기록</title>
+<meta name="description" content="2025·2026 올해의 추천 책 142권과 함께, 전국 도서관 대출 조회로 읽고 싶은 책을 찾는 독서기록." />
+<meta name="theme-color" content="#FBF6EE" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="전국 도서관 독서기록" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<style>
+  :root {
+    --cream: #FBF6EE;
+    --cream-2: #F5EDE0;
+    --cream-3: #EFE3D2;
+    --line: #EADFCF;
+    --ink: #3B2E24;
+    --ink-2: #6E5C4C;
+    --ink-3: #9C8A79;
+    --wood-l: #E0B183;
+    --wood: #C08A55;
+    --wood-d: #8F5A30;
+    --gold: #C08F2C;
+    --danger: #C4443F;
+    --ok: #5E8A5B;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+      "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--cream-2);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    justify-content: center;
+    min-height: 100dvh;
+  }
+
+  body.locked { overflow: hidden; }
+  body.sheet-open { overflow: hidden; }
+
+  button { font-family: inherit; cursor: pointer; border: 0; background: none; color: inherit; padding: 0; }
+  input, textarea, select { font-family: inherit; font-size: 16px; color: inherit; }
+
+  /* ============================ 잠금 화면 ============================ */
+  .gate {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+      radial-gradient(120% 80% at 50% 0%, #FFFDF8 0%, #FAF3E7 45%, #F3E7D6 100%);
+  }
+
+  .gate-card {
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+  }
+
+  .gate-icon {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 18px;
+    display: block;
+    filter: drop-shadow(0 10px 18px rgba(120, 78, 40, .22));
+  }
+
+  .gate h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .gate-sub {
+    margin: 0 0 22px;
+    font-size: 14px;
+    color: var(--ink-3);
+    line-height: 1.5;
+  }
+
+  .gate-form { display: flex; flex-direction: column; gap: 10px; }
+
+  .gate-input {
+    width: 100%;
+    height: 58px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: #fff;
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: .45em;
+    text-indent: .45em;
+    color: var(--ink);
+    outline: none;
+    box-shadow: 0 8px 20px -12px rgba(92, 58, 28, .3);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .gate-input::placeholder { font-size: 15px; letter-spacing: 0; text-indent: 0; color: #C3B4A4; }
+  .gate-input:focus { border-color: var(--wood); box-shadow: 0 0 0 3px rgba(192, 138, 85, .16); }
+
+  .gate-submit {
+    height: 54px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #8B5A34, #74482A);
+    color: #FFF6EA;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    box-shadow: 0 12px 22px -12px rgba(92, 58, 28, .8);
+  }
+  .gate-submit:active { transform: translateY(1px); }
+  .gate-submit:disabled { opacity: .6; }
+
+  .gate-msg {
+    min-height: 20px;
+    margin: 14px 0 0;
+    font-size: 13.5px;
+    color: var(--danger);
+    line-height: 1.4;
+  }
+  .gate-msg.info { color: var(--ink-3); }
+
+  .shake { animation: shake .32s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-6px); }
+    45% { transform: translateX(6px); }
+    68% { transform: translateX(-3px); }
+  }
+
+  /* ============================ 앱 프레임 ============================ */
+  .app {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100dvh;
+    background:
+      radial-gradient(140% 60% at 50% 0%, #FFFCF6 0%, var(--cream) 42%, #F7EFE2 100%);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  @media (min-width: 620px) {
+    body { padding: 26px 16px; align-items: flex-start; }
+    .app {
+      min-height: 0;
+      height: calc(100dvh - 52px);
+      max-height: 960px;
+      border-radius: 30px;
+      box-shadow: 0 28px 60px rgba(74, 50, 28, .18), 0 2px 6px rgba(74, 50, 28, .06);
+      overflow: hidden;
+    }
+  }
+
+  /* ---------- 상단 바 ---------- */
+  .appbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px 16px 10px;
+    background: linear-gradient(180deg, #FFFCF6 62%, rgba(255, 252, 246, 0));
+    flex: none;
+  }
+
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-mark { width: 26px; height: 26px; flex: none; }
+  .brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+  }
+
+  .appbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  .iconbtn {
+    width: 36px; height: 36px;
+    border-radius: 12px;
+    display: grid; place-items: center;
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1;
+    transition: background .15s;
+  }
+  .iconbtn:active { background: var(--cream-2); }
+
+  .btn-add {
+    height: 38px;
+    padding: 0 15px;
+    border-radius: 13px;
+    background: linear-gradient(180deg, #8B5A34, #74482A);
+    color: #FFF6EA;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    box-shadow: 0 10px 18px -12px rgba(92, 58, 28, .9);
+    white-space: nowrap;
+  }
+  .btn-add:active { transform: translateY(1px); }
+
+  /* ---------- 검색 / 정렬 ---------- */
+  .toolbar {
+    padding: 2px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: none;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 13px;
+    border-radius: 14px;
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+  }
+  .search-box .mag { color: var(--ink-3); font-size: 14px; line-height: 1; }
+  .search-box input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .search-box input::placeholder { color: #BFB0A0; }
+  .search-clear {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--cream-3);
+    color: var(--ink-2);
+    font-size: 11px;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  .sorts { display: flex; gap: 7px; }
+  .chip {
+    height: 31px;
+    padding: 0 13px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+  }
+  .chip.is-on {
+    background: #F6E9D7;
+    border-color: #E6CFB1;
+    color: #7A4A24;
+  }
+
+  /* 위시리스트 전체 선택 / 선택 해제 — 정렬 줄 오른쪽 끝 */
+  .selall {
+    margin-left: auto;
+    height: 31px;
+    padding: 0 11px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: #5A4780;
+    background: #F5F0FC;
+    border: 1px solid #DED2F0;
+    white-space: nowrap;
+  }
+  .selall.is-on {
+    background: #E4DAF4;
+    border-color: #C6B4E2;
+    color: #453167;
+  }
+  .selall:active { transform: translateY(1px); }
+
+  /* ---------- 책장 ---------- */
+  .shelves {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 12px 104px;
+    overflow-anchor: none;
+  }
+
+  .shelf-row { margin: 0 0 26px; }
+  .shelf-row:last-child { margin-bottom: 8px; }
+
+  /* 한 줄에 5권 — 폰 390px 폭에서도 5권이 겹치지 않게 간격·바깥 여백을 줄였습니다 */
+  .shelf-books {
+    display: grid;
+    gap: 6px;
+    align-items: end;
+    padding: 0 2px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .plank {
+    height: 13px;
+    margin-top: -1px;
+    border-radius: 3px;
+    position: relative;
+    background:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 2px, rgba(0, 0, 0, .025) 2px 5px),
+      linear-gradient(180deg, var(--wood-l) 0%, #C9905C 26%, #AE7443 64%, var(--wood-d) 100%);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, .55) inset,
+      0 12px 16px -9px rgba(92, 58, 28, .55),
+      0 2px 4px rgba(92, 58, 28, .16);
+  }
+  .plank::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 1px;
+    height: 1px;
+    background: rgba(255, 255, 255, .5);
+  }
+  .plank::after {
+    content: "";
+    position: absolute;
+    left: -5px; right: -5px; bottom: -7px;
+    height: 7px;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(180deg, rgba(120, 76, 38, .26), rgba(120, 76, 38, 0));
+  }
+
+  .book {
+    display: block;
+    width: 100%;
+    text-align: left;
+    transition: transform .18s ease;
+    will-change: transform;
+  }
+  .book:active { transform: translateY(-2px) scale(.985); }
+
+  .book-cover {
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 2px 5px 5px 2px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #E9DBC8, #DCC9B0);
+    box-shadow:
+      -2px 0 3px -1px rgba(255, 255, 255, .55) inset,
+      3px 6px 10px -4px rgba(74, 50, 28, .42),
+      0 1px 2px rgba(74, 50, 28, .18);
+  }
+  .book-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 7%;
+    max-width: 7px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .16), rgba(0, 0, 0, .03) 60%, rgba(255, 255, 255, .16));
+    pointer-events: none;
+  }
+  .book-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #F1E7D8;
+  }
+
+  .ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 5px;
+    text-align: center;
+  }
+  .ph-title {
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #FFF7EA;
+    word-break: keep-all;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+  }
+  .ph-author {
+    font-size: 8px;
+    color: rgba(255, 247, 234, .78);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .ph::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .book-badge {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    z-index: 2;
+    padding: 1px 4px 2px;
+    border-radius: 6px;
+    background: rgba(38, 27, 18, .62);
+    color: #FFE4AE;
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    backdrop-filter: blur(2px);
+  }
+
+  /* ---------- 비어 있을 때 ---------- */
+  .empty {
+    padding: 54px 24px 30px;
+    text-align: center;
+    color: var(--ink-3);
+  }
+  .empty-emoji { font-size: 34px; display: block; margin-bottom: 12px; opacity: .8; }
+  .empty > strong { display: block; color: var(--ink-2); font-size: 15px; margin-bottom: 6px; }
+  .empty p strong { color: var(--ink-2); font-weight: 700; }
+  .empty p { margin: 0; font-size: 13.5px; line-height: 1.6; }
+
+  /* ---------- 상태 바 ---------- */
+  .statusbar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 14px;
+    background: rgba(255, 253, 248, .93);
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 24px -16px rgba(74, 50, 28, .6);
+    backdrop-filter: blur(8px);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #C6B6A4;
+    flex: none;
+  }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(94, 138, 91, .16); }
+  .dot.off { background: #C9A227; box-shadow: 0 0 0 3px rgba(201, 162, 39, .16); }
+  .status-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status-count { flex: none; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  /* ============================ 바텀 시트 ============================ */
+  .sheet-wrap { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(46, 32, 22, .42);
+    animation: fade .2s ease;
+  }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .sheet {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--cream);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 40px rgba(46, 32, 22, .26);
+    animation: rise .26s cubic-bezier(.2, .8, .3, 1);
+    overflow: hidden;
+  }
+  @keyframes rise { from { transform: translateY(18px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+
+  @media (min-width: 620px) {
+    .sheet-wrap { align-items: center; }
+    .sheet { border-radius: 22px; max-height: 86dvh; }
+  }
+
+  .sheet-grip {
+    width: 38px; height: 4px;
+    border-radius: 2px;
+    background: var(--cream-3);
+    margin: 9px auto 0;
+    flex: none;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px 8px;
+    flex: none;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .sheet-close {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 11px;
+    background: var(--cream-3);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .sheet-body {
+    padding: 4px 18px calc(20px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ---------- 검색 시트 ---------- */
+  .search-form { display: flex; gap: 8px; }
+  .search-form input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: #FFFDF8;
+    outline: none;
+    font-size: 15px;
+  }
+  .search-form input:focus { border-color: var(--wood); box-shadow: 0 0 0 3px rgba(192, 138, 85, .14); }
+  .search-form button {
+    height: 46px;
+    padding: 0 17px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #8B5A34, #74482A);
+    color: #FFF6EA;
+    font-size: 14.5px;
+    font-weight: 700;
+    flex: none;
+  }
+  .search-form button:disabled { opacity: .6; }
+
+  .hint {
+    margin: 10px 2px 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-3);
+  }
+
+  .search-state { margin: 14px 2px 8px; font-size: 13px; color: var(--ink-2); }
+  .search-state.warn { color: #A85A2A; }
+
+  .results {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 10px;
+    margin-top: 4px;
+  }
+
+  .result {
+    display: block;
+    text-align: left;
+    width: 100%;
+  }
+  .result .book-cover { box-shadow: 2px 5px 10px -5px rgba(74, 50, 28, .45); }
+  .result-title {
+    margin: 7px 1px 0;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .result-sub {
+    margin: 2px 1px 0;
+    font-size: 10.5px;
+    color: var(--ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .result:active { transform: scale(.97); }
+
+  .manual { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .manual-toggle {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #7A4A24;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- 상세 시트 ---------- */
+  .detail-top { display: flex; gap: 14px; margin-top: 2px; }
+  .detail-cover {
+    width: 104px;
+    flex: none;
+  }
+  .detail-cover .book-cover { box-shadow: 2px 6px 12px -4px rgba(74, 50, 28, .45); }
+  .cover-edit {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--cream-3);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .detail-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+
+  .field { display: block; }
+  .field > span {
+    display: block;
+    margin: 0 0 4px 2px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: .01em;
+  }
+  .field input, .field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #FFFDF8;
+    outline: none;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--wood); box-shadow: 0 0 0 3px rgba(192, 138, 85, .14); }
+  .field textarea { resize: none; min-height: 76px; }
+  .field .count { float: right; font-weight: 500; color: #C3B4A4; }
+
+  .rate-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 4px;
+  }
+  .rate-label { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+  .stars { display: flex; gap: 1px; }
+  .star { position: relative; width: 27px; height: 27px; line-height: 27px; font-size: 25px; }
+  .star-bg { color: #E7DBCA; }
+  .star-fg {
+    position: absolute;
+    left: 0; top: 0;
+    width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--gold);
+    pointer-events: none;
+  }
+  .star .half {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    z-index: 2;
+  }
+  .star .half.left { left: 0; }
+  .star .half.right { right: 0; }
+  .rate-value { font-size: 13px; font-weight: 700; color: #7A4A24; font-variant-numeric: tabular-nums; }
+  .rate-clear { font-size: 11.5px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 2px; }
+
+  .cover-tools {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+  }
+  .cover-tools .field { margin-bottom: 9px; }
+  .cover-tools .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mini-btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--cream-3);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .mini-btn.solid { background: #7A4A24; color: #FBEFE0; }
+  .file-label { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+  .file-label input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .sheet-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .btn {
+    height: 50px;
+    border-radius: 15px;
+    font-size: 15px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .btn.primary {
+    flex: 2;
+    background: linear-gradient(180deg, #8B5A34, #74482A);
+    color: #FFF6EA;
+    box-shadow: 0 12px 22px -14px rgba(92, 58, 28, .9);
+  }
+  .btn.primary:disabled { opacity: .65; }
+  .btn.danger { background: #FBEDEC; color: var(--danger); border: 1px solid #F3D9D6; }
+  .btn.danger.armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .to-wish {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin-top: 10px;
+    border-radius: 13px;
+    background: #F5F0FC;
+    border: 1px solid #DED2F0;
+    color: #5A4780;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .to-wish:active { background: #EDE5F9; }
+
+  /* ---------- 탭 ---------- */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 0 16px 10px;
+    flex: none;
+  }
+  .tab {
+    flex: 1;
+    height: 38px;
+    border-radius: 12px;
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tab.is-on {
+    background: #F6E9D7;
+    border-color: #E6CFB1;
+    color: #7A4A24;
+  }
+  .tab-count {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-3);
+    background: #fff;
+    border-radius: 8px;
+    padding: 1px 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tab.is-on .tab-count { color: #7A4A24; background: #FFF6E7; }
+
+  /* ---------- 위시리스트 탭: 배경을 연보라로 바꿔 한눈에 구분 ---------- */
+  body[data-tab="wish"] { background: #ECE5F6; }
+  body[data-tab="wish"] .app {
+    background:
+      radial-gradient(140% 60% at 50% 0%, #FCFAFF 0%, #F2EDFA 44%, #E8E1F3 100%);
+  }
+  body[data-tab="wish"] .appbar {
+    background: linear-gradient(180deg, #FCFAFF 62%, rgba(252, 250, 255, 0));
+  }
+  body[data-tab="wish"] .tab { background: #FDFBFF; border-color: #E4DCF1; }
+  body[data-tab="wish"] .tab.is-on {
+    background: #E9E1F6;
+    border-color: #CFC0E7;
+    color: #5A4780;
+  }
+  body[data-tab="wish"] .tab.is-on .tab-count { color: #5A4780; background: #F8F4FF; }
+  body[data-tab="wish"] .search-box,
+  body[data-tab="wish"] .chip,
+  body[data-tab="wish"] .iconbtn,
+  body[data-tab="wish"] .lib-panel { background: #FDFBFF; border-color: #E4DCF1; }
+  body[data-tab="wish"] .chip.is-on {
+    background: #E9E1F6;
+    border-color: #CFC0E7;
+    color: #5A4780;
+  }
+  body[data-tab="wish"] .search-box input::placeholder { color: #B0A6C4; }
+  body[data-tab="wish"] .search-clear { background: #E7DFF3; color: #6B5C87; }
+
+  /* ---------- 도서관 조회 판 ---------- */
+  .lib-panel {
+    margin: 0 16px 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+    flex: none;
+  }
+  .lib-hint {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ink-3);
+  }
+  .lib-hint b { color: #7A4A24; }
+  .lib-btns { display: flex; gap: 8px; }
+  .lib-btn {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #FBEFE0, #F3E4D1);
+    border: 1px solid #E6CFB1;
+    color: #6B4220;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+  .lib-btn:active { transform: translateY(1px); }
+  .lib-btn:disabled { opacity: .55; }
+
+  /* 즐겨찾기 도서관 버튼 (이름 + 별) */
+  .lib-fav { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; }
+  .lib-fav .lf-name { font-size: 12px; font-weight: 800; line-height: 1.25; }
+  .lib-fav .lf-sub { font-size: 10.5px; color: #9A7B5E; font-weight: 600; }
+  .lib-add-row { display: flex; margin-top: 8px; }
+  .lib-pick-btn {
+    flex: 1;
+    height: 36px;
+    border-radius: 11px;
+    border: 1.5px dashed #DCC4A6;
+    background: transparent;
+    color: #8A5E33;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .lib-regions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .lib-region {
+    height: 30px; padding: 0 11px; border-radius: 15px;
+    border: 1px solid #E6D3BC; background: #FFFDF8; color: #6B4220;
+    font-size: 12px; font-weight: 700;
+  }
+  .lib-region.is-on { background: #7A4A24; border-color: #7A4A24; color: #FFF6EA; }
+  .lib-list { display: flex; flex-direction: column; gap: 6px; }
+  .lib-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 10px; border-radius: 12px;
+    background: #FFFDF8; border: 1px solid #EFE2D2;
+  }
+  .lib-row .lr-main { flex: 1; min-width: 0; }
+  .lib-row .lr-name { font-size: 13px; font-weight: 700; color: var(--ink-1); line-height: 1.3; }
+  .lib-row .lr-region { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .lib-star { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #E6D3BC; background: #FFF8EE; color: #C9A87C; font-size: 16px; line-height: 1; flex: none; }
+  .lib-star.on { background: #FFF0C8; border-color: #E8C56B; color: #D89B12; }
+  .lib-go { height: 30px; padding: 0 10px; border-radius: 9px; border: 1px solid #E6D3BC; background: #FBEFE0; color: #6B4220; font-size: 11.5px; font-weight: 700; flex: none; }
+  .lib-go:disabled { opacity: .45; }
+  .lib-row.soon { opacity: .72; }
+  .lib-msg { margin: 10px 0 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
+
+  /* ---------- 위시리스트 카드 ---------- */
+  .wish-item { position: relative; }
+  .wish-cover-btn { display: block; width: 100%; }
+  .wish-sel {
+    position: absolute;
+    top: 3px; left: 3px;
+    z-index: 3;
+    width: 19px; height: 19px;
+    border-radius: 50%;
+    background: rgba(255, 253, 248, .92);
+    border: 1.5px solid #D9C8B3;
+    color: transparent;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(74, 50, 28, .22);
+  }
+  .wish-sel.on { background: #7A4A24; border-color: #7A4A24; color: #FFF6EA; }
+  /* 읽음 버튼은 전면책장 카드에서는 빼고, 책을 눌러 연 상세 시트에서만 씁니다 */
+
+  /* ---------- 캡처/OCR ---------- */
+  .cap-drop {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 22px 16px;
+    border-radius: 16px;
+    border: 1.5px dashed #E0CBB0;
+    background: #FFFDF8;
+    text-align: center;
+    color: var(--ink-2);
+  }
+  .cap-drop strong { display: block; font-size: 14px; margin-bottom: 5px; color: #6B4220; }
+  .cap-drop span { font-size: 12px; color: var(--ink-3); }
+  .cap-thumbs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 10px 2px 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cap-thumb {
+    position: relative;
+    flex: none;
+    width: 96px;
+    height: 96px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #F1E7D8;
+    border: 1px solid var(--line);
+  }
+  .cap-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .cap-thumb-no {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: rgba(122, 74, 36, .82);
+    color: #FFF6EA;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .cap-preview {
+    display: block;
+    width: 100%;
+    max-height: 190px;
+    object-fit: contain;
+    border-radius: 14px;
+    background: #F1E7D8;
+    margin-top: 10px;
+  }
+  .cap-status {
+    margin: 12px 2px 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .cap-status.warn { color: #A85A2A; }
+  .bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--cream-3);
+    overflow: hidden;
+    margin: 10px 0 4px;
+  }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #C08A55, #7A4A24); transition: width .25s; }
+
+  .cap-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cap-row:last-child { border-bottom: 0; }
+  .cap-check {
+    flex: none;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid #D9C8B3;
+    background: #FFFDF8;
+    color: transparent;
+    font-size: 12px;
+    line-height: 21px;
+    text-align: center;
+  }
+  .cap-check.on { background: #7A4A24; border-color: #7A4A24; color: #FFF6EA; }
+  .cap-input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: #FFFDF8;
+    font-size: 14px;
+    outline: none;
+  }
+  .cap-input:focus { border-color: var(--wood); box-shadow: 0 0 0 3px rgba(192, 138, 85, .14); }
+
+  .pick-block { padding: 11px 0 13px; border-bottom: 1px solid var(--line); }
+  .pick-block:last-child { border-bottom: 0; }
+  .pick-title { font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 0 2px 8px; }
+  .pick-row { display: flex; gap: 8px; overflow-x: auto; padding: 0 2px 2px; -webkit-overflow-scrolling: touch; }
+  .pick {
+    flex: none;
+    width: 62px;
+    border-radius: 6px;
+    padding: 0;
+    background: none;
+    border: 2px solid transparent;
+    border-radius: 6px;
+  }
+  .pick .book-cover { box-shadow: 1px 3px 7px -3px rgba(74, 50, 28, .5); }
+  .pick.on { border-color: #7A4A24; border-radius: 8px; padding: 2px; }
+  .pick-none {
+    flex: none;
+    width: 62px;
+    height: 93px;
+    border-radius: 6px;
+    border: 1.5px dashed #DCC9B0;
+    color: var(--ink-3);
+    font-size: 10.5px;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px;
+    background: #FFFDF8;
+  }
+  .pick-none.on { border-style: solid; border-color: #7A4A24; color: #7A4A24; }
+
+  /* ---------- 도서관 결과 ---------- */
+  .lib-summary {
+    display: flex;
+    gap: 8px;
+    margin: 4px 0 12px;
+  }
+  .lib-stat {
+    flex: 1;
+    padding: 10px 10px 11px;
+    border-radius: 13px;
+    background: #FFFDF8;
+    border: 1px solid var(--line);
+    text-align: center;
+  }
+  .lib-stat b { display: block; font-size: 19px; color: #7A4A24; font-variant-numeric: tabular-nums; }
+  .lib-stat span { font-size: 11px; color: var(--ink-3); }
+  .lib-stat.ok b { color: var(--ok); }
+  .lib-stat.no b { color: #B0742C; }
+
+  .lib-book {
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lib-book:last-child { border-bottom: 0; }
+  .lib-book-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  /* 결과 카드 왼쪽의 작은 책 표지 */
+  .lib-cover {
+    flex: none;
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 64px;
+    border-radius: 2px 5px 5px 2px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #E9DBC8, #DCC9B0);
+    border: 1px solid rgba(122, 74, 36, .16);
+    box-shadow: 1px 3px 6px -3px rgba(74, 50, 28, .5);
+  }
+  .lib-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #F1E7D8;
+  }
+  .lib-cover .ph { padding: 3px; gap: 0; }
+  .lib-cover .ph-title { font-size: 7.5px; line-height: 1.2; -webkit-line-clamp: 3; }
+  .lib-cover .ph-author { display: none; }
+  .lib-cover .ph::before { inset: 2px; border-radius: 1px; }
+  .lib-book-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .pill {
+    flex: none;
+    padding: 3px 8px 4px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pill.ok { background: #EAF2E8; color: #4A7047; }
+  .pill.no { background: #FBEDEC; color: #A8524C; }
+  .pill.wait { background: var(--cream-3); color: var(--ink-2); }
+  /* 도서관 조회 결과의 대출가능·대출중 배지 — 한눈에 보이게 크게 */
+  .lib-book .pill {
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    padding: 5px 11px 6px;
+    border-radius: 10px;
+    border: 1.5px solid transparent;
+    white-space: nowrap;
+  }
+  .lib-book .pill.ok {
+    background: #DFF0DA;
+    color: #2E6B2C;
+    border-color: #B6D9AC;
+  }
+  .lib-book .pill.no {
+    background: #FBE0DD;
+    color: #A02F28;
+    border-color: #EDBDB7;
+  }
+  .lib-book .pill.wait {
+    background: #F1E7D8;
+    color: #6E5C4C;
+    border-color: #E2D2BC;
+  }
+  .copy {
+    padding: 4px 0 6px;
+  }
+  .copy + .copy {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed #EFE3D2;
+  }
+  .copy .call-box {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 8px 12px 9px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #FDF6E4 0%, #FBF0D7 100%);
+    border: 2px solid #E2C68F;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset;
+  }
+  .copy .call-label {
+    flex: none;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: #8A6A46;
+    padding-top: 3px;
+  }
+  .copy .call-scroll {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .copy .call-scroll::-webkit-scrollbar { display: none; }
+  .copy .call {
+    display: block;
+    font-size: 17.5px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+    color: #5B3A1A;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .copy .call.empty {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-3);
+  }
+  .copy-loc {
+    margin-top: 7px;
+    padding: 0 3px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    line-height: 1.4;
+  }
+  .copy-loc::before {
+    content: "📚";
+    font-size: 11px;
+    margin-right: 5px;
+  }
+  .copy-sub { font-size: 11.5px; color: var(--ink-3); padding-left: 1px; }
+  .lib-sep {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 2px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-3);
+  }
+  .lib-sep::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .lib-book.muted .lib-book-title { color: var(--ink-2); font-weight: 600; }
+
+  .lib-note {
+    margin: 14px 0 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--ink-3);
+  }
+  .lib-site-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #7A4A24;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- 토스트 ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    z-index: 120;
+    transform: translate(-50%, 14px);
+    max-width: 86vw;
+    padding: 11px 16px;
+    border-radius: 13px;
+    background: rgba(52, 38, 26, .93);
+    color: #FFF8EC;
+    font-size: 13.5px;
+    line-height: 1.4;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    backdrop-filter: blur(6px);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.with-act {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: 92vw;
+    padding: 9px 10px 9px 16px;
+    text-align: left;
+  }
+  .toast.with-act .toast-msg {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .toast.show.with-act { pointer-events: auto; }
+  .toast-act {
+    flex: none;
+    color: #FFD98A;
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 5px 2px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* 시트가 열려 있을 때는 시트 버튼을 가리지 않게 화면 위쪽에 띄웁니다 */
+  body.sheet-open .toast {
+    top: 14px;
+    bottom: auto;
+    transform: translate(-50%, -12px);
+  }
+  body.sheet-open .toast.show { transform: translate(-50%, 0); }
+</style>
+</head>
+<body data-tab="wish">
+
+<!-- ============================ 앱 ============================ -->
+<div class="app" id="app">
+  <header class="appbar">
+    <div class="brand">
+      <img class="brand-mark" src="icon.svg" alt="" width="26" height="26" />
+      <span class="brand-name">전국 도서관 독서기록</span>
+    </div>
+    <div class="appbar-actions">
+      <button class="iconbtn" id="seedResetBtn" type="button" title="추천 도서 목록 다시 불러오기" aria-label="추천 도서 목록 다시 불러오기">↺</button>
+      <button class="btn-add" id="addBtn" type="button">+ 담기</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="목록 구분">
+    <button class="tab is-on" type="button" role="tab" aria-selected="true" data-tab="wish">
+      위시리스트 <span class="tab-count" id="tabCountWish">0</span>
+    </button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="shelf">
+      독서완료 <span class="tab-count" id="tabCountShelf">0</span>
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="mag" aria-hidden="true">🔍</span>
+      <input id="searchInput" type="search" placeholder="제목이나 저자로 찾아보기" aria-label="목록에서 찾기" />
+      <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기" hidden>✕</button>
+    </div>
+    <div class="sorts" id="sorts" role="group" aria-label="정렬">
+      <button class="chip is-on" type="button" data-sort="recent">최신순</button>
+      <button class="chip" type="button" data-sort="rating">별점순</button>
+    </div>
+    <div class="sorts" id="sortsWish" role="group" aria-label="위시리스트 정렬" hidden>
+      <button class="chip is-on" type="button" data-wsort="recent">최신순</button>
+      <button class="chip" type="button" data-wsort="title">제목순</button>
+      <button class="selall" id="wishSelAll" type="button" aria-pressed="false" hidden>전체 선택</button>
+    </div>
+  </div>
+
+  <div class="lib-panel" id="libPanel" hidden>
+    <p class="lib-hint" id="libHint">담아 둔 책을 즐겨찾기 도서관에서 지금 빌릴 수 있는지 청구기호와 함께 찾아봐요.</p>
+    <div class="lib-btns" id="libFavs"></div>
+    <div class="lib-add-row">
+      <button class="lib-pick-btn" id="libPickBtn" type="button">＋ 도서관 선택 / 찾기</button>
+    </div>
+  </div>
+
+  <main class="shelves" id="shelves" aria-live="polite"></main>
+
+  <div class="statusbar">
+    <span class="dot" id="statusDot"></span>
+    <span class="status-text" id="statusText">불러오는 중…</span>
+    <span class="status-count" id="countText"></span>
+  </div>
+</div>
+
+<!-- ============================ 책 추가 시트 ============================ -->
+<div class="sheet-wrap" id="addSheet" hidden>
+  <div class="scrim" data-close="add"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="addTitle">책 추가</h2>
+      <button class="sheet-close" type="button" data-close="add">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <form class="search-form" id="searchForm">
+        <input id="bookQuery" type="search" placeholder="책 제목이나 저자를 입력" aria-label="책 검색어" />
+        <button id="searchBtn" type="submit">검색</button>
+      </form>
+      <p class="hint">제목이나 저자를 넣으면 알라딘·구글북스에서 실제 표지를 찾아 드려요. 책을 고르면 오늘 날짜로 독서완료에 꽂힙니다.</p>
+      <p class="search-state" id="searchState" hidden></p>
+      <div class="results" id="results"></div>
+
+      <div class="manual">
+        <button class="manual-toggle" id="manualToggle" type="button">검색에 없나요? 직접 추가하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 상세/기록 시트 ============================ -->
+<div class="sheet-wrap" id="bookSheet" hidden>
+  <div class="scrim" data-close="book"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bookSheetTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="bookSheetTitle">책 기록</h2>
+      <button class="sheet-close" type="button" data-close="book">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="detail-top">
+        <div class="detail-cover">
+          <div class="book-cover" id="dCoverBox">
+            <img id="dCoverImg" alt="" hidden />
+          </div>
+          <button class="cover-edit" id="dCoverToggle" type="button">표지 바꾸기</button>
+        </div>
+        <div class="detail-fields">
+          <label class="field"><span>제목</span>
+            <input id="dTitle" type="text" maxlength="200" placeholder="책 제목" />
+          </label>
+          <label class="field"><span>저자</span>
+            <input id="dAuthor" type="text" maxlength="200" placeholder="저자 (선택)" />
+          </label>
+          <label class="field"><span>읽은 날짜</span>
+            <input id="dDate" type="date" />
+          </label>
+        </div>
+      </div>
+
+      <div class="cover-tools" id="coverTools" hidden>
+        <label class="field"><span>표지 이미지 주소(URL)</span>
+          <input id="dCoverUrl" type="url" placeholder="https://…" inputmode="url" />
+        </label>
+        <div class="row">
+          <button class="mini-btn" id="dCoverUrlApply" type="button">주소로 넣기</button>
+          <label class="mini-btn file-label">사진 선택
+            <input id="dCoverFile" type="file" accept="image/*" />
+          </label>
+          <button class="mini-btn solid" id="dCoverGen" type="button">기본 표지 만들기</button>
+          <button class="mini-btn" id="dCoverRemove" type="button">표지 없애기</button>
+        </div>
+      </div>
+
+      <div class="rate-block">
+        <span class="rate-label">별점</span>
+        <div class="stars" id="dStars"></div>
+        <span class="rate-value" id="dRateValue">—</span>
+        <button class="rate-clear" id="dRateClear" type="button" hidden>지우기</button>
+      </div>
+
+      <label class="field" style="margin-top:10px"><span>한줄 감상 <em class="count" id="dReviewCount">0/200</em></span>
+        <textarea id="dReview" maxlength="200" placeholder="이 책을 한 줄로 남겨 보세요"></textarea>
+      </label>
+
+      <div class="sheet-actions">
+        <button class="btn danger" id="dDelete" type="button">삭제</button>
+        <button class="btn primary" id="dSave" type="button">독서완료에 꽂기</button>
+      </div>
+      <button class="to-wish" id="dToWish" type="button" hidden>🕊 위시리스트로 되돌리기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 위시리스트 담기 시트 ============================ -->
+<div class="sheet-wrap" id="captureSheet" hidden>
+  <div class="scrim" data-close="capture"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="captureTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="captureTitle">위시리스트에 담기</h2>
+      <button class="sheet-close" type="button" data-close="capture">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <p class="hint">읽고 싶은 책 표지나 목록을 캡처해 올리면 제목을 읽어 표지를 찾아 드려요. 직접 입력할 수도 있어요.</p>
+
+      <label class="cap-drop" id="capDrop">
+        <strong>📷 캡처·사진 올리기</strong>
+        <span>사진을 한 장 또는 여러 장 골라도 글자를 읽어요</span>
+        <input id="capFile" type="file" accept="image/*" multiple hidden />
+      </label>
+      <img class="cap-preview" id="capPreview" alt="올린 캡처 미리보기" hidden />
+      <div class="cap-thumbs" id="capThumbs" hidden></div>
+      <p class="cap-status" id="capStatus" hidden></p>
+      <div class="bar" id="capBarBox" hidden><i id="capBar"></i></div>
+
+      <div id="capTitles" hidden>
+        <p class="cap-status" id="capTitleHint"></p>
+        <div id="capRows"></div>
+        <div class="sheet-actions" style="margin-top:14px;padding-top:0;border-top:0">
+          <button class="btn primary" id="capSearchBtn" type="button">표지 찾기</button>
+        </div>
+      </div>
+
+      <div id="capPicks" hidden></div>
+
+      <div class="manual" id="capManual">
+        <p class="cap-status" style="margin-top:0;font-weight:700;color:var(--ink-2)">직접 입력</p>
+        <label class="field"><span>제목</span>
+          <input id="manTitle" type="text" maxlength="200" placeholder="책 제목" />
+        </label>
+        <label class="field" style="margin-top:8px"><span>저자 (선택)</span>
+          <input id="manAuthor" type="text" maxlength="200" placeholder="저자" />
+        </label>
+        <div class="sheet-actions" style="margin-top:10px;padding-top:0;border-top:0">
+          <button class="btn" id="manAdd" type="button" style="flex:0.85">글자만 담기</button>
+          <button class="btn primary" id="manSearchAdd" type="button" style="flex:1.15">🔍 표지 찾아 담기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 위시리스트 책 시트 ============================ -->
+<div class="sheet-wrap" id="wishSheet" hidden>
+  <div class="scrim" data-close="wish"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wishSheetTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="wishSheetTitle">위시리스트 책</h2>
+      <button class="sheet-close" type="button" data-close="wish">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="detail-top">
+        <div class="detail-cover">
+          <div class="book-cover" id="wCoverBox"><img id="wCoverImg" alt="" hidden /></div>
+        </div>
+        <div class="detail-fields">
+          <div id="wTitle" style="font-size:15.5px;font-weight:700;line-height:1.35;word-break:keep-all"></div>
+          <div id="wAuthor" style="font-size:12.5px;color:var(--ink-3);margin-top:6px"></div>
+          <div id="wDate" style="font-size:11.5px;color:var(--ink-3);margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn danger" id="wDelete" type="button">빼기</button>
+        <button class="btn primary" id="wRead" type="button">읽음 · 독서완료로</button>
+      </div>
+      <p class="lib-note">‘읽음’을 누르면 오늘 날짜로 독서완료에 꽂히고, 바로 별점·한줄 감상을 남길 수 있어요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 도서관 조회 결과 시트 ============================ -->
+<div class="sheet-wrap" id="libPicker" hidden>
+  <div class="scrim" data-close="picker"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="libPickerTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="libPickerTitle">도서관 찾기</h2>
+      <button class="sheet-close" type="button" data-close="picker" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="lib-hint">별(★)을 누르면 즐겨찾기에 담겨 위시리스트 위에 바로 뜹니다. (이 기기에 저장)</p>
+      <div class="search-form" style="margin:2px 0 10px">
+        <input id="libQuery" type="search" placeholder="도서관 이름 또는 지역 (예: 대구, 제주)" aria-label="도서관 찾기" />
+      </div>
+      <div class="lib-regions" id="libRegions"></div>
+      <div class="lib-list" id="libList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="libSheet" hidden>
+  <div class="scrim" data-close="lib"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="libSheetTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h2 id="libSheetTitle">도서관 대출 조회</h2>
+      <button class="sheet-close" type="button" data-close="lib">닫기</button>
+    </div>
+    <div class="sheet-body" id="libBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px;text-align:center;font-size:15px">이 독서기록을 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p></noscript>
+
+<script>
+  /* 이미 폰에 깔려 있는 옛 서비스워커/캐시가 새 코드를 가로막지 않도록
+     화면이 뜨기 전에 옛 캐시를 지우고, 새 서비스워커를 강제로 확인합니다. */
+  window.__FB_VERSION = 'v16';
+  /* ※ app.js 를 고칠 때는 아래 src 의 ?v= 숫자도 같이 올려 주세요.
+        폰에 남아 있는 옛 파일이 대신 쓰이는 것을 막아 줍니다. */
+  (function () {
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (keys) {
+          keys.forEach(function (k) {
+            if (k.indexOf('family-bookshelf-v16') !== 0) caches.delete(k);
+          });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { r.update().catch(function () {}); });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+</script>
+<script src="seed-books.js?v=1" defer></script>
+<script src="app.js?v=1" defer></script>
+</body>
+</html>

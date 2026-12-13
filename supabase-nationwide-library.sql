@@ -17,11 +17,11 @@
 --
 --  지금 실시간 조회가 되는 곳 (nw_library_list 로 확인)
 --    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 14곳 / 중랑구립 6곳 /
---          마포구립 6곳 / 용산구립 2곳 / 서대문구립 3곳
---          (중구립은 누리집 인증서 문제로 서버가 못 읽어 사이트 바로 열기로 안내)
+--          마포구립 6곳 / 용산구립 2곳
+--          (중구립은 누리집 인증서 문제, 서대문구립은 누리집 차단으로 사이트 바로 열기로 안내)
 --    인천  인천광역시 통합도서관 8곳 (인천·청라국제·청라호수·영종하늘·마전·송도국제기구·시청 자료실)
 --    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳 / 성남시립 18곳 / 용인시립 19곳 /
---          고양시립 18곳 / 오산시립 7곳 / 포천시립 7곳 / 연천군립 2곳
+--          고양시립 18곳 / 오산시립 7곳 / 포천시립 7곳
 --    대구  시립·구립(범어·수성·중앙·달성 등) / 부산 시립 통합 / 울산 시 전체
 --    광주  전남광주통합특별시교육청 통합도서관 6곳
 --    경북  경상북도교육청 통합도서관 25곳
@@ -425,10 +425,10 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('goyang',  '경기', '고양시립도서관 · 18곳', 'https://www.goyanglib.or.kr/center/index.do', true, null),
   ('osan',    '경기', '오산시립도서관 · 7곳', 'https://osanlibrary.go.kr/intro/index.do', true, null),
   ('pocheon', '경기', '포천시립도서관 · 7곳', 'https://lib.pocheon.go.kr/intro/index.do', true, null),
-  ('yeoncheon','경기', '연천군립도서관 · 2곳', 'https://library.yeoncheon.go.kr/menu/10039/program/30005/searchResultList.do?searchType=SIMPLE&searchKey=TITLE&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20&searchManageCode=ALL&searchKeyword=', true, null),
+  ('yeoncheon','경기', '연천군립도서관 · 2곳', 'https://library.yeoncheon.go.kr/menu/10039/program/30005/searchResultList.do?searchType=SIMPLE&searchKey=TITLE&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20&searchManageCode=ALL&searchKeyword=', false, '누리집이 서버 자동 조회를 막아 두어 사이트로 바로 연결해요'),
   ('mapo',    '서울', '마포구립도서관 · 6곳', 'https://mplib.mapo.go.kr/mcl/index.do', true, null),
   ('yslib',   '서울', '용산구립도서관 · 2곳', 'https://www.yslibrary.or.kr/dream/index.do', true, null),
-  ('sdm',     '서울', '서대문구립도서관 · 3곳', 'https://lib.sdm.or.kr/sdmlib/program/searchResultList.do?searchType=SIMPLE&searchCategory=BOOK&searchKey=TITLE&searchSort=KEY&searchOrder=DESC&searchRecordCount=20&searchBookClass=ALL&currentPageNo=1&viewStatus=TEXT&preSearchKey=TITLE&reSearchYn=N&searchLibraryArr=&searchRoom=&searchKeyword=', true, null)
+  ('sdm',     '서울', '서대문구립도서관 · 3곳', 'https://lib.sdm.or.kr/sdmlib/program/searchResultList.do?searchType=SIMPLE&searchCategory=BOOK&searchKey=TITLE&searchSort=KEY&searchOrder=DESC&searchRecordCount=20&searchBookClass=ALL&currentPageNo=1&viewStatus=TEXT&preSearchKey=TITLE&reSearchYn=N&searchLibraryArr=&searchRoom=&searchKeyword=', false, '누리집이 서버 자동 조회를 막아 두어 사이트로 바로 연결해요')
 on conflict (lib_key) do update
   set region = excluded.region, name = excluded.name, site = excluded.site,
       built = excluded.built, note = excluded.note;
@@ -461,8 +461,9 @@ revoke all on table private.nw_lib_cache from public, anon, authenticated;
 
 -- 제목 뽑기·다른 책 걸러내기 규칙을 바꿨으므로, 예전 규칙으로 저장해 둔 캐시는 모두 지웁니다.
 -- (캐시는 3시간짜리 임시값이라 지워도 다음 조회 때 도서관에서 다시 받아 옵니다.
---  서대문(sdm)·연천(yeoncheon)·충남교육청(cne)·고양(goyang)처럼 주소·파서를 고친 곳의
---  예전 결과도 이 한 줄로 함께 비워집니다 — 이 파일을 Run 할 때 한 번만 지웁니다.)
+--  서대문(sdm)·연천(yeoncheon)은 사이트 바로 열기로 바꿔 서버가 읽지 않고,
+--  충남교육청(cne)·고양(goyang)처럼 주소·파서를 고친 곳의 예전 결과도 이 한 줄로 함께 비워집니다
+--  — 이 파일을 Run 할 때 한 번만 지웁니다.)
 delete from private.nw_lib_cache;
 
 create table if not exists private.nw_lib_jobs (

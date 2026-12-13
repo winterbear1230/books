@@ -1953,7 +1953,7 @@
     }
 
     found.slice(0, PICK_LIMIT).forEach(function (info) {
-      var engine = info.nw ? info.engine : (info.built ? info.key : '');
+      var engine = String(info.engine || (info.nw ? '' : (info.built ? info.key : '')));
       var live = liveOk(engine);
       var faved = state.favs.indexOf(info.key) >= 0;
 

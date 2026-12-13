@@ -1239,7 +1239,8 @@ begin
     v_hdrs := jsonb_build_object(
       'User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       'Accept-Language', 'ko-KR,ko;q=0.9',
-      'Accept-Encoding', 'identity'
+      'Accept-Encoding', 'identity',
+      'Content-Type', 'application/json'
     );
 
     begin

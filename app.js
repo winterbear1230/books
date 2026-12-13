@@ -1599,7 +1599,8 @@
         });
         body.appendChild(retry);
       }
-      body.appendChild(libSiteLink(st));
+      var siteLink = libSiteLink(st);
+      if (siteLink) body.appendChild(siteLink);
       return;
     }
 
@@ -1765,7 +1766,8 @@
     var note = el('p', 'lib-note',
       '청구기호는 서가에서 책을 찾는 번호예요. 대출 여부는 조회한 순간의 상태라서, 방문 전에 한 번 더 확인하시면 좋아요.');
     body.appendChild(note);
-    body.appendChild(libSiteLink(st));
+    var siteLink2 = libSiteLink(st);
+    if (siteLink2) body.appendChild(siteLink2);
   }
 
   /* 소장본 한 건이 지금 빌릴 수 있는지.
@@ -1900,12 +1902,15 @@
     return 3;
   }
 
-  function libSiteLink(st) {    var a = document.createElement('a');
+  function libSiteLink(st) {
+    var info = libInfo(st.lib);
+    /* 누리집 주소를 모르면 엉뚱한 곳으로 보내지 않고 링크를 그리지 않습니다 */
+    var base = (st.site || (info ? info.site : '') || '');
+    if (!base) return null;
+    var a = document.createElement('a');
     a.className = 'lib-site-link';
     a.target = '_blank';
     a.rel = 'noopener';
-    var info = libInfo(st.lib);
-    var base = (st.site || (info ? info.site : '') || 'https://library.daegu.go.kr/');
     a.href = base + encodeURIComponent(st.items.length === 1 ? st.items[0].title : '');
     a.textContent = st.name + ' 사이트에서 직접 보기';
     return a;

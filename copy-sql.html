@@ -57,7 +57,8 @@
 --          (중구립은 누리집 인증서 문제, 서대문구립은 누리집 차단으로 사이트 바로 열기로 안내)
 --    인천  인천광역시 통합도서관 8곳 (인천·청라국제·청라호수·영종하늘·마전·송도국제기구·시청 자료실)
 --    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳 / 성남시립 18곳 / 용인시립 19곳 /
---          고양시립 18곳 / 오산시립 7곳 / 포천시립 7곳
+--          고양시립 18곳 / 오산시립 7곳 / 포천시립 7곳 /
+--          군포시립 6곳 (중앙·산본·당동·대야·부곡·어린이도서관)
 --    대구  시립·구립(범어·수성·중앙·달성 등) / 부산 시립 통합 / 울산 시 전체
 --    광주  전남광주통합특별시교육청 통합도서관 6곳
 --    경북  경상북도교육청 통합도서관 25곳
@@ -450,6 +451,14 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('goe:mf', '경기', '경기교육청 김포도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
   ('goe:md', '경기', '경기교육청 여주가남도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
   ('goe:ml', '경기', '경기교육청 평생학습관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
+  -- 군포시립도서관 (Pyxis JSON API · 지점 id 로 그 지점 소장본만 조회)
+  ('gunpo',   '경기', '군포시립도서관 · 시 전체', 'https://www.gunpolib.go.kr/#/search/si?all=1%7Ck%7Ca%7C', true, '중앙·산본·당동·대야·부곡·어린이도서관과 작은도서관 소장본이 함께 나와요'),
+  ('gunpo:6', '경기', '군포 중앙도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=6&amp;all=1%7Ck%7Ca%7C', true, null),
+  ('gunpo:1', '경기', '군포 산본도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=1&amp;all=1%7Ck%7Ca%7C', true, null),
+  ('gunpo:2', '경기', '군포 당동도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=2&amp;all=1%7Ck%7Ca%7C', true, null),
+  ('gunpo:3', '경기', '군포 대야도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=3&amp;all=1%7Ck%7Ca%7C', true, null),
+  ('gunpo:9', '경기', '군포 부곡도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=9&amp;all=1%7Ck%7Ca%7C', true, null),
+  ('gunpo:4', '경기', '군포 어린이도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=4&amp;all=1%7Ck%7Ca%7C', true, null),
   ('jge',    '광주', '전남광주통합특별시교육청 통합도서관 · 6곳', 'https://lib.jge.go.kr/main/site/search/bookSearch.do?search_txt=', true, null),
   ('gn',     '서울', '강남구립도서관 · 27곳', 'https://library.gangnam.go.kr/intro/index.do', true, null),
   ('jungnang', '서울', '중랑구립도서관 · 6곳', 'https://jungnanglib.seoul.kr/intro/index.do', true, '동네 작은도서관 소장본까지 함께 나와요'),
@@ -604,6 +613,17 @@ as $$
       'https://library.yeoncheon.go.kr/menu/10039/program/30005/searchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE'
       || '&amp;searchCategory=BOOK&amp;viewType=LIST&amp;searchPubFormCode=MO&amp;currentPageNo=1&amp;searchDisplay=20'
       || '&amp;searchManageCode=ALL&amp;searchKeyword=' || private.nw_urlencode(p_q))
+    -- 군포시립도서관: 화면(AngularJS)이 스스로 부르는 JSON 검색 API 를 그대로 씁니다.
+    --   collections/1 = 일반 도서 검색. all=k|a|검색어 는 서지 제목·저자·키워드 검색
+    --   (화면이 보내는 형식 그대로, | 는 %7C), branch=&lt;지점 id&gt; 를 붙이면 그 지점 소장본만 옵니다.
+    --   지점 id : 중앙 6 · 산본 1 · 당동 2 · 대야 3 · 부곡 9 · 어린이 4
+    --   (당정문화 10 · 이동 5 · 작은도서관들도 같은 API 로 조회됩니다)
+    when p_lib = 'gunpo'            then jsonb_build_object('m', 'GET', 'url',
+      'https://www.gunpolib.go.kr/pyxis-api/1/collections/1/search?all=k%7Ca%7C'
+      || private.nw_urlencode(p_q) || '&amp;max=30')
+    when p_lib ~ '^gunpo:[0-9]{1,3}$' then jsonb_build_object('m', 'GET', 'url',
+      'https://www.gunpolib.go.kr/pyxis-api/1/collections/1/search?all=k%7Ca%7C'
+      || private.nw_urlencode(p_q) || '&amp;max=30&amp;branch=' || split_part(p_lib, ':', 2))
     -- 용인 / 고양 / 오산 / 서대문: 같은 누리집 계열이지만 검색 주소와 인자가 다릅니다
     --   (searchLibraryArr 를 빈 값으로 꼭 보내야 전체 도서관을 찾습니다)
     when p_lib in ('yongin', 'goyang', 'osan', 'sdm') then jsonb_build_object('m', 'GET', 'url',
@@ -1655,6 +1675,79 @@ revoke all on function private.nw_parse_jnet(text, text) from public, anon, auth
 revoke all on function private.nw_parse_gbelib_list(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_gbelib_detail(text, text) from public, anon, authenticated;
 
+-- 군포시립도서관: JSON 검색 결과를 소장본 목록으로 바꿉니다.
+--   data.list[] 한 줄 = 한 지점의 소장본 한 권
+--     titleStatement  제목 ('불편한 편의점: 북투어' 처럼 판본 표시가 붙어 옵니다)
+--     branchVolumes[] { name: 지점 이름, volume: 청구기호, cState: 대출가능/대출중/관내열람/예약선반 … }
+--   전자책처럼 branchVolumes 가 빈 줄은 건넙니다.
+create or replace function private.nw_parse_gunpo(p_body text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_json  jsonb;
+  v_list  jsonb;
+  v_row   jsonb;
+  v_bv    jsonb;
+  v_title text;
+  v_loc   text;
+  v_call  text;
+  v_stat  text;
+  v_key   text;
+  v_seen  text[] := '{}';
+  v_out   jsonb := '[]'::jsonb;
+begin
+  if p_body is null or length(btrim(p_body)) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  begin
+    v_json := btrim(p_body)::jsonb;
+  exception when others then
+    return '[]'::jsonb;
+  end;
+
+  v_list := v_json #&gt; '{data,list}';
+  if v_list is null or jsonb_typeof(v_list) &lt;&gt; 'array' then
+    return '[]'::jsonb;
+  end if;
+
+  for v_row in select t.x from jsonb_array_elements(v_list) as t(x) loop
+    v_title := btrim(regexp_replace(replace(coalesce(v_row-&gt;&gt;'titleStatement', ''), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
+    if length(v_title) = 0 then continue; end if;
+
+    -- 소장 지점(branchVolumes)이 없는 줄(전자책 등)은 건넙니다.
+    if jsonb_typeof(v_row-&gt;'branchVolumes') = 'array' then
+      for v_bv in select b.x
+                    from jsonb_array_elements(v_row-&gt;'branchVolumes') as b(x) loop
+        v_loc  := btrim(regexp_replace(coalesce(v_bv-&gt;&gt;'name', ''), '\s+', ' ', 'g'));
+        v_call := btrim(regexp_replace(coalesce(v_bv-&gt;&gt;'volume', ''), '\s+', ' ', 'g'));
+        v_stat := btrim(regexp_replace(coalesce(v_bv-&gt;&gt;'cState', ''), '\s+', ' ', 'g'));
+        if length(v_loc) = 0 and length(v_stat) = 0 then continue; end if;
+
+        v_key := v_title || '|' || v_loc || '|' || v_call;
+        if v_key = any (v_seen) then continue; end if;
+        v_seen := v_seen || v_key;
+
+        v_out := v_out || jsonb_build_array(jsonb_build_object(
+          'title', v_title,
+          'call_no', v_call,
+          'location', v_loc,
+          'reg_no', '',
+          'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
+          'available', (v_stat ~ '^대출\s*가능')));
+        if jsonb_array_length(v_out) &gt;= 20 then exit; end if;
+      end loop;
+    end if;
+    if jsonb_array_length(v_out) &gt;= 20 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+revoke all on function private.nw_parse_gunpo(text, text) from public, anon, authenticated;
+
 -- 제목 비교 도우미 ---------------------------------------------------------
 --   같은 책도 누리집마다 '[큰글자책] 채식주의자', '(The) Vegetarian / 채식주의자',
 --   '채식주의자 : 한강 장편소설', '불편한 편의점. 2' 처럼 다르게 적혀 옵니다.
@@ -2043,6 +2136,7 @@ begin
                                                       then private.nw_parse_bookstat(v_body, v_q)
       when v_lib in ('jungnang', 'yongin', 'goyang', 'osan', 'sdm')
                                                       then private.nw_parse_jnet(v_body, v_q)
+      when v_lib = 'gunpo' or v_lib like 'gunpo:%'    then private.nw_parse_gunpo(v_body, v_q)
       when v_lib = 'gbelib'                            then private.nw_parse_gbelib_detail(v_body, v_q)
       else '[]'::jsonb
     end;

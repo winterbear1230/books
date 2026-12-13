@@ -97,6 +97,10 @@
       engine: 'osan', site: 'https://osanlibrary.go.kr/intro/index.do' },
     { key: 'pocheon', region: '경기', name: '포천시립도서관 · 7곳', built: true,
       engine: 'pocheon', site: 'https://lib.pocheon.go.kr/intro/index.do' },
+    { key: 'gunpo', region: '경기', name: '군포시립도서관 · 시 전체', built: true,
+      engine: 'gunpo',
+      note: '중앙·산본·당동·대야·부곡·어린이도서관과 동네 작은도서관 소장본을 함께 찾아요.',
+      site: 'https://www.gunpolib.go.kr/#/search/si?all=1%7Ck%7Ca%7C' },
     { key: 'yeoncheon', region: '경기', name: '연천군립도서관 · 2곳', built: false,
       note: '누리집이 서버 자동 조회를 막아 두어 앱에서 바로 찾지 못해요.',
       site: 'https://library.yeoncheon.go.kr/menu/10039/program/30005/searchResultList.do?searchType=SIMPLE&searchKey=TITLE&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20&searchManageCode=ALL&searchKeyword=' },
@@ -154,7 +158,8 @@
                         busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1,
                         jge: 1, gn: 1, jungnang: 1, paju: 1, gbelib: 1,
                         snlib: 1, yongin: 1, goyang: 1, osan: 1, pocheon: 1,
-                        mapo: 1, yslib: 1 };
+                        mapo: 1, yslib: 1,
+                        gunpo: 1 };   /* gunpo:6 처럼 지점별 키도 앞부분(gunpo)으로 판단 */
   var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
   var serverLiveAsked = false;
   var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)

@@ -159,7 +159,8 @@
                         jge: 1, gn: 1, jungnang: 1, paju: 1, gbelib: 1,
                         snlib: 1, yongin: 1, goyang: 1, osan: 1, pocheon: 1,
                         mapo: 1, yslib: 1,
-                        gunpo: 1 };   /* gunpo:6 처럼 지점별 키도 앞부분(gunpo)으로 판단 */
+                        gunpo: 1, pyxis: 1, yangju: 1, namyangju: 1, wonju: 1 };
+                        /* gunpo:6 · pyxis:lib.guro.go.kr:35 처럼 지점별 키도 앞부분으로 판단 */
   var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
   var serverLiveAsked = false;
   var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)
@@ -1824,7 +1825,8 @@
     '국채보상운동기념회관': ['국채보상', '중앙'],
     '대구광역시립중앙도서관': ['중앙'],
     '2.28민주운동기념회관': ['2.28', '228'],
-    '2.28학생도서관': ['2.28', '228']
+    '2.28학생도서관': ['2.28', '228'],
+    '구로구립온누리도서관': ['온누리']
   };
 
   /* 도서관 이름에서 '시립·구립·도서관·분관' 같은 꾸밈말을 뗀 핵심 이름들.

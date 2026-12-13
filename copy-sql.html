@@ -53,12 +53,14 @@
 --
 --  지금 실시간 조회가 되는 곳 (nw_library_list 로 확인)
 --    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 14곳 / 중랑구립 6곳 /
---          마포구립 6곳 / 용산구립 2곳
+--          마포구립 6곳 / 용산구립 2곳 / 구로구립 12곳
 --          (중구립은 누리집 인증서 문제, 서대문구립은 누리집 차단으로 사이트 바로 열기로 안내)
 --    인천  인천광역시 통합도서관 8곳 (인천·청라국제·청라호수·영종하늘·마전·송도국제기구·시청 자료실)
 --    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳 / 성남시립 18곳 / 용인시립 19곳 /
 --          고양시립 18곳 / 오산시립 7곳 / 포천시립 7곳 /
---          군포시립 6곳 (중앙·산본·당동·대야·부곡·어린이도서관)
+--          군포시립 6곳 (중앙·산본·당동·대야·부곡·어린이도서관) /
+--          시흥시립 13곳 / 양주시립 8곳 / 남양주시립 13곳
+--    강원  원주시립 7곳
 --    대구  시립·구립(범어·수성·중앙·달성 등) / 부산 시립 통합 / 울산 시 전체
 --    광주  전남광주통합특별시교육청 통합도서관 6곳
 --    경북  경상북도교육청 통합도서관 25곳
@@ -459,6 +461,58 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('gunpo:3', '경기', '군포 대야도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=3&amp;all=1%7Ck%7Ca%7C', true, null),
   ('gunpo:9', '경기', '군포 부곡도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=9&amp;all=1%7Ck%7Ca%7C', true, null),
   ('gunpo:4', '경기', '군포 어린이도서관', 'https://www.gunpolib.go.kr/#/search/si?branch=4&amp;all=1%7Ck%7Ca%7C', true, null),
+  -- 구로구립도서관 (Pyxis JSON API · 지점 id 로 그 지점 소장본만 조회)
+  ('pyxis:lib.guro.go.kr:35', '서울', '구로 개봉도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:32', '서울', '구로 개봉어린이도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:59', '서울', '구로 고척열린도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:28', '서울', '구로 온누리도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:42', '서울', '구로 구로기적의도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:63', '서울', '구로 구로미래도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:39', '서울', '구로 궁동어린이도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:36', '서울', '구로 글마루한옥어린이도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:1', '서울', '구로 꿈나무도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:31', '서울', '구로 꿈마을도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:34', '서울', '구로 하늘도서관', 'https://lib.guro.go.kr/', true, null),
+  ('pyxis:lib.guro.go.kr:57', '서울', '구로 항동푸른도서관', 'https://lib.guro.go.kr/', true, null),
+  -- 시흥시립도서관 (Pyxis JSON API · 지점 id)
+  ('pyxis:lib.siheung.go.kr:1', '경기', '시흥 중앙도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:11', '경기', '시흥 군자도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:12', '경기', '시흥 능곡도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:2', '경기', '시흥 대야도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:14', '경기', '시흥 매화도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:73', '경기', '시흥 목감도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:75', '경기', '시흥 배곧도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:3', '경기', '시흥 소래빛도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:13', '경기', '시흥 신천도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:4', '경기', '시흥 월곶도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:81', '경기', '시흥 은계도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:16', '경기', '시흥 장곡도서관', 'https://lib.siheung.go.kr/', true, null),
+  ('pyxis:lib.siheung.go.kr:10', '경기', '시흥 정왕어린이도서관', 'https://lib.siheung.go.kr/', true, null),
+  -- 양주시립도서관 (도서관별 누리집 주소 앞칸이 그 도서관 검색창)
+  ('yangju:gulib', '경기', '양주 고읍도서관', 'https://www.libyj.go.kr/gulib/index.do', true, null),
+  ('yangju:gjlib', '경기', '양주 광적도서관', 'https://www.libyj.go.kr/gjlib/index.do', true, null),
+  ('yangju:childlib', '경기', '양주 꿈나무도서관', 'https://www.libyj.go.kr/childlib/index.do', true, null),
+  ('yangju:nmlib', '경기', '양주 남면도서관', 'https://www.libyj.go.kr/nmlib/index.do', true, null),
+  ('yangju:dklib', '경기', '양주 덕계도서관', 'https://www.libyj.go.kr/dklib/index.do', true, null),
+  ('yangju:djlib', '경기', '양주 덕정도서관', 'https://www.libyj.go.kr/djlib/index.do', true, null),
+  ('yangju:hmlib', '경기', '양주 양주희망도서관', 'https://www.libyj.go.kr/hmlib/index.do', true, null),
+  ('yangju:ojlake', '경기', '양주 옥정호수도서관', 'https://www.libyj.go.kr/ojlake/index.do', true, null),
+  -- 남양주시립도서관 (도서관별 누리집 주소 앞칸)
+  ('namyangju:bnae', '경기', '남양주 별내도서관', 'http://lib.nyj.go.kr/bnae', true, null),
+  ('namyangju:bbit', '경기', '남양주 별빛도서관', 'http://lib.nyj.go.kr/bbit', true, null),
+  ('namyangju:onam', '경기', '남양주 오남도서관', 'http://lib.nyj.go.kr/onam', true, null),
+  ('namyangju:waboo', '경기', '남양주 와부도서관', 'http://lib.nyj.go.kr/waboo', true, null),
+  ('namyangju:lsy', '경기', '남양주 이석영뉴미디어도서관', 'http://lib.nyj.go.kr/lsy', true, null),
+  ('namyangju:jyy', '경기', '남양주 정약용도서관', 'http://lib.nyj.go.kr/jyy', true, null),
+  ('namyangju:jingeon', '경기', '남양주 진건도서관', 'http://lib.nyj.go.kr/jingeon', true, null),
+  ('namyangju:jinjeop', '경기', '남양주 진접도서관', 'http://lib.nyj.go.kr/jinjeop', true, null),
+  ('namyangju:jinjeopgw', '경기', '남양주 진접푸른숲도서관', 'http://lib.nyj.go.kr/jinjeopgw', true, null),
+  ('namyangju:toegyewon', '경기', '남양주 퇴계원도서관', 'http://lib.nyj.go.kr/toegyewon', true, null),
+  ('namyangju:pynae', '경기', '남양주 평내도서관', 'http://lib.nyj.go.kr/pynae', true, null),
+  ('namyangju:hp', '경기', '남양주 호평도서관', 'http://lib.nyj.go.kr/hp', true, null),
+  ('namyangju:hwado', '경기', '남양주 화도도서관', 'http://lib.nyj.go.kr/hwado', true, null),
+  -- 원주시립도서관 (검색 화면 GET · 시 전체 도서관이 함께 나옴)
+  ('wonju', '강원', '원주시립도서관 · 7곳', 'https://lib.wonju.go.kr/tj/menu/967/book/search?searchCondition=searchTxt&amp;searchInput=', true, '중앙·태장·미리내·샘마루·그림책·중천철학·생각자람과 동네 작은도서관 소장본이 함께 나와요'),
   ('jge',    '광주', '전남광주통합특별시교육청 통합도서관 · 6곳', 'https://lib.jge.go.kr/main/site/search/bookSearch.do?search_txt=', true, null),
   ('gn',     '서울', '강남구립도서관 · 27곳', 'https://library.gangnam.go.kr/intro/index.do', true, null),
   ('jungnang', '서울', '중랑구립도서관 · 6곳', 'https://jungnanglib.seoul.kr/intro/index.do', true, '동네 작은도서관 소장본까지 함께 나와요'),
@@ -636,6 +690,26 @@ as $$
       || 'searchType=SIMPLE&amp;searchCategory=BOOK&amp;searchKey=TITLE&amp;searchSort=KEY&amp;searchOrder=DESC'
       || '&amp;searchRecordCount=20&amp;searchBookClass=ALL&amp;currentPageNo=1&amp;viewStatus=TEXT&amp;preSearchKey=TITLE'
       || '&amp;reSearchYn=N&amp;searchLibraryArr=&amp;searchRoom=&amp;searchKeyword=' || private.nw_urlencode(p_q))
+    -- 구로·시흥처럼 Pyxis 를 쓰는 곳: pyxis:&lt;호스트&gt;[:지점 id]
+    --   화면(AngularJS)이 스스로 부르는 JSON 검색 API 그대로. branch=&lt;지점 id&gt; 면 그 지점 소장본만.
+    when p_lib ~ '^pyxis:[a-z0-9.\-]+(:[0-9]{1,4})?$' then jsonb_build_object('m', 'GET', 'url',
+      'https://' || split_part(p_lib, ':', 2) || '/pyxis-api/1/collections/1/search?all=k%7Ca%7C'
+      || private.nw_urlencode(p_q) || '&amp;max=30'
+      || case when length(split_part(p_lib, ':', 3)) &gt; 0
+              then '&amp;branch=' || split_part(p_lib, ':', 3) else '' end)
+    -- 양주·남양주: 도서관별 누리집 주소 앞칸이 곧 그 도서관 검색창 (yangju:ojlake · namyangju:jyy)
+    when p_lib ~ '^yangju:[a-z]+$'      then jsonb_build_object('m', 'GET', 'url',
+      'https://www.libyj.go.kr/' || split_part(p_lib, ':', 2) || '/plusSearchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE'
+      || '&amp;searchCategory=BOOK&amp;viewType=LIST&amp;searchPubFormCode=MO&amp;currentPageNo=1&amp;searchDisplay=20'
+      || '&amp;searchManageCode=ALL&amp;searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib ~ '^namyangju:[a-z]+$'   then jsonb_build_object('m', 'GET', 'url',
+      'https://lib.nyj.go.kr/' || split_part(p_lib, ':', 2) || '/plusSearchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE'
+      || '&amp;searchCategory=BOOK&amp;viewType=LIST&amp;searchPubFormCode=MO&amp;currentPageNo=1&amp;searchDisplay=20'
+      || '&amp;searchManageCode=ALL&amp;searchKeyword=' || private.nw_urlencode(p_q))
+    -- 원주시립도서관: 검색 화면이 그대로 form(GET) 으로 결과를 그려 줍니다. 시 전체 도서관이 함께 나옵니다.
+    when p_lib = 'wonju'            then jsonb_build_object('m', 'GET', 'url',
+      'https://lib.wonju.go.kr/tj/menu/967/book/search?search=true&amp;searchType=&amp;page=1&amp;size=20'
+      || '&amp;searchCondition=searchTxt&amp;searchInput=' || private.nw_urlencode(p_q))
     else null
   end;
 $$;
@@ -1411,6 +1485,10 @@ begin
     if length(v_title) = 0 then continue; end if;
 
     v_lib := substring(v_block from '&lt;span&gt;\s*도서관\s*:\s*([^&lt;]*)&lt;/span&gt;');
+    if v_lib is null then
+      -- 남양주처럼 '소장도서관: …' 으로 적는 누리집도 있습니다
+      v_lib := substring(v_block from '&lt;span&gt;\s*소장도서관\s*:\s*([^&lt;]*)&lt;/span&gt;');
+    end if;
     v_lib := btrim(regexp_replace(replace(coalesce(v_lib, ''), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
 
     v_room := substring(v_block from '&lt;span&gt;\s*자료실\s*:\s*([^&lt;]*)&lt;/span&gt;');
@@ -1747,6 +1825,76 @@ begin
 end;
 $$;
 revoke all on function private.nw_parse_gunpo(text, text) from public, anon, authenticated;
+
+-- 원주시립도서관처럼 한 칸(article.book)이 소장본 한 권인 누리집 -------------------
+--   &lt;div class="bookData" data-title / data-call-no / data-shelf-loc-name / data-reg-no&gt; 와
+--   &lt;p class="lib_name"&gt;도서관명 &lt;strong class="loan_y|loan_n"&gt;대출가능(비치중)&lt;/strong&gt;
+create or replace function private.nw_parse_khub(p_html text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_parts text[];
+  v_block text;
+  v_title text;
+  v_lib   text;
+  v_room  text;
+  v_call  text;
+  v_reg   text;
+  v_stat  text;
+  v_seen  text[] := '{}';
+  v_out   jsonb := '[]'::jsonb;
+  i int;
+  n int;
+begin
+  if p_html is null or position('data-call-no' in p_html) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  v_parts := string_to_array(p_html, '&lt;article class="book');
+  n := coalesce(array_length(v_parts, 1), 0);
+
+  for i in 2 .. n loop
+    v_block := v_parts[i];
+
+    v_title := substring(v_block from 'data-title="([^"]*)"');
+    if v_title is null then
+      v_title := substring(v_block from '&lt;span class="title"&gt;(.*?)&lt;/span&gt;');
+      v_title := regexp_replace(coalesce(v_title, ''), '&lt;[^&gt;]*&gt;', ' ', 'g');
+    end if;
+    v_title := btrim(regexp_replace(replace(replace(coalesce(v_title, ''), '&amp;amp;', '&amp;'), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
+    if length(v_title) = 0 then continue; end if;
+
+    v_call := btrim(regexp_replace(replace(coalesce(substring(v_block from 'data-call-no="([^"]*)"'), ''), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
+    v_room := btrim(regexp_replace(replace(coalesce(substring(v_block from 'data-shelf-loc-name="([^"]*)"'), ''), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
+    v_reg  := btrim(coalesce(substring(v_block from 'data-reg-no="([^"]*)"'), ''));
+
+    v_lib := substring(v_block from '&lt;p class="lib_name"&gt;\s*([^&lt;]*)&lt;');
+    v_lib := btrim(regexp_replace(replace(coalesce(v_lib, ''), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_stat := substring(v_block from '&lt;strong class="loan_[yn]"&gt;\s*([^&lt;]*)&lt;');
+    v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
+
+    if length(v_reg) &gt; 0 then
+      if v_reg = any (v_seen) then continue; end if;
+      v_seen := v_seen || v_reg;
+    end if;
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'title', v_title,
+      'call_no', v_call,
+      'location', btrim(concat_ws(' ', v_lib, v_room)),
+      'reg_no', v_reg,
+      'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
+      'available', (v_stat ~ '^(대출\\s*가능|비치\\s*중)')));
+    if jsonb_array_length(v_out) &gt;= 20 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+revoke all on function private.nw_parse_khub(text, text) from public, anon, authenticated;
 
 -- 제목 비교 도우미 ---------------------------------------------------------
 --   같은 책도 누리집마다 '[큰글자책] 채식주의자', '(The) Vegetarian / 채식주의자',
@@ -2137,6 +2285,10 @@ begin
       when v_lib in ('jungnang', 'yongin', 'goyang', 'osan', 'sdm')
                                                       then private.nw_parse_jnet(v_body, v_q)
       when v_lib = 'gunpo' or v_lib like 'gunpo:%'    then private.nw_parse_gunpo(v_body, v_q)
+      when v_lib like 'pyxis:%'                       then private.nw_parse_gunpo(v_body, v_q)
+      when v_lib like 'yangju:%' or v_lib like 'namyangju:%'
+                                                      then private.nw_parse_bookstat(v_body, v_q)
+      when v_lib = 'wonju'                            then private.nw_parse_khub(v_body, v_q)
       when v_lib = 'gbelib'                            then private.nw_parse_gbelib_detail(v_body, v_q)
       else '[]'::jsonb
     end;

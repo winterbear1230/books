@@ -1747,8 +1747,8 @@
         if (!o.copies.length) {
           head.appendChild(el('span', 'pill no', '이 도서관에 없음'));
         } else if (/문의/.test(stText)) {
-          /* 울산처럼 대출 여부를 알려 주지 않는 곳 — '빌릴 수 없음'이 아니라 '소장만 확인' */
-          head.appendChild(el('span', 'pill wait', '소장 정보 확인'));
+          /* 울산처럼 대출 여부를 알려 주지 않는 곳 */
+          head.appendChild(el('span', 'pill wait', '소장정보 확인불가'));
         } else {
           head.appendChild(el('span', 'pill no', shortLibStatus(stText)));
         }

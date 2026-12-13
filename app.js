@@ -704,7 +704,7 @@
     $('sorts').hidden = isWish;
     $('sortsWish').hidden = !isWish;
     $('libPanel').hidden = !isWish;
-    $('addBtn').textContent = isWish ? '+ 담기' : '+ 책 추가';
+    $('addBtn').textContent = '+ 담기';
     $('searchInput').placeholder = isWish ? '위시리스트에서 찾아보기' : '제목이나 저자로 찾아보기';
 
     $('countText').textContent = isWish

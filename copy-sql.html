@@ -436,7 +436,9 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('incheon:mb', '인천', '송도국제기구도서관', 'https://www.incheonlib.go.kr/itg/sch/ssch/list.do?mnidx=664&amp;searchKeyword=', true, null),
   ('incheon:mg', '인천', '인천시청 행정자료실', 'https://www.incheonlib.go.kr/itg/sch/ssch/list.do?mnidx=664&amp;searchKeyword=', true, null),
   ('incheon:mh', '인천', '인천시청 의회자료실', 'https://www.incheonlib.go.kr/itg/sch/ssch/list.do?mnidx=664&amp;searchKeyword=', true, null),
-  ('gyeonggi', '경기', '경기도교육청 통합도서관 · 11곳', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
+  -- 예전 통합 키(유령 행). 경기교육청 도서관은 goe:ma 처럼 도서관별 키로 조회하므로
+  -- 이 줄은 built=false 로 내려 둡니다(주소가 없어 no_url 로 실패하던 행).
+  ('gyeonggi', '경기', '경기도교육청 통합도서관 · 11곳', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', false, '경기교육청 도서관은 goe:ma 처럼 도서관별 키로 조회합니다(예전 통합 키라 쓰지 않음)'),
   ('goe:ma', '경기', '경기교육청 중앙도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
   ('goe:mh', '경기', '경기교육청 성남도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
   ('goe:mg', '경기', '경기교육청 과천도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&amp;search_text=', true, null),
@@ -459,10 +461,10 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('goyang',  '경기', '고양시립도서관 · 18곳', 'https://www.goyanglib.or.kr/center/index.do', true, null),
   ('osan',    '경기', '오산시립도서관 · 7곳', 'https://osanlibrary.go.kr/intro/index.do', true, null),
   ('pocheon', '경기', '포천시립도서관 · 7곳', 'https://lib.pocheon.go.kr/intro/index.do', true, null),
-  ('yeoncheon','경기', '연천군립도서관 · 2곳', 'http://library.yeoncheon.go.kr', true, null),
+  ('yeoncheon','경기', '연천군립도서관 · 2곳', 'https://library.yeoncheon.go.kr/menu/10039/program/30005/searchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE&amp;searchCategory=BOOK&amp;viewType=LIST&amp;searchPubFormCode=MO&amp;currentPageNo=1&amp;searchDisplay=20&amp;searchManageCode=ALL&amp;searchKeyword=', true, null),
   ('mapo',    '서울', '마포구립도서관 · 6곳', 'https://mplib.mapo.go.kr/mcl/index.do', true, null),
   ('yslib',   '서울', '용산구립도서관 · 2곳', 'https://www.yslibrary.or.kr/dream/index.do', true, null),
-  ('sdm',     '서울', '서대문구립도서관 · 3곳', 'http://lib.sdm.or.kr', true, null)
+  ('sdm',     '서울', '서대문구립도서관 · 3곳', 'https://lib.sdm.or.kr/sdmlib/program/searchResultList.do?searchType=SIMPLE&amp;searchCategory=BOOK&amp;searchKey=TITLE&amp;searchSort=KEY&amp;searchOrder=DESC&amp;searchRecordCount=20&amp;searchBookClass=ALL&amp;currentPageNo=1&amp;viewStatus=TEXT&amp;preSearchKey=TITLE&amp;reSearchYn=N&amp;searchLibraryArr=&amp;searchRoom=&amp;searchKeyword=', true, null)
 on conflict (lib_key) do update
   set region = excluded.region, name = excluded.name, site = excluded.site,
       built = excluded.built, note = excluded.note;
@@ -493,11 +495,11 @@ create table if not exists private.nw_lib_cache (
 );
 revoke all on table private.nw_lib_cache from public, anon, authenticated;
 
--- 예전 파서가 남긴 잘못된 캐시(status 는 '대출가능'인데 available 값이 false)를 지웁니다.
--- 이 파일을 Run 하는 순간의 캐시만 남기고 모두 비웁니다(1회성 정리).
-delete from private.nw_lib_cache where created_at &lt; now() - interval '1 minute';
--- 파서(소장 위치·청구기호 뽑기)를 고친 도서관은 예전에 잘못 뽑아 둔 캐시를 바로 지웁니다.
-delete from private.nw_lib_cache where lib_key in ('jungnang', 'junggu', 'cne');
+-- 제목 뽑기·다른 책 걸러내기 규칙을 바꿨으므로, 예전 규칙으로 저장해 둔 캐시는 모두 지웁니다.
+-- (캐시는 3시간짜리 임시값이라 지워도 다음 조회 때 도서관에서 다시 받아 옵니다.
+--  서대문(sdm)·연천(yeoncheon)·충남교육청(cne)·고양(goyang)처럼 주소·파서를 고친 곳의
+--  예전 결과도 이 한 줄로 함께 비워집니다 — 이 파일을 Run 할 때 한 번만 지웁니다.)
+delete from private.nw_lib_cache;
 
 create table if not exists private.nw_lib_jobs (
   request_id bigint primary key,
@@ -595,8 +597,10 @@ as $$
       'https://www.yslibrary.or.kr/dream/searchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE'
       || '&amp;searchCategory=BOOK&amp;viewType=LIST&amp;searchPubFormCode=MO&amp;currentPageNo=1&amp;searchDisplay=20'
       || '&amp;searchManageCode=ALL&amp;searchKeyword=' || private.nw_urlencode(p_q))
+    -- 연천: http 는 303 으로 https 로 넘기고(pg_net 은 리다이렉트를 못 따라갑니다),
+    --   검색 주소도 사이트 검색폼이 쓰는 /menu/10039/program/30005/searchResultList.do 여야 결과가 나옵니다.
     when p_lib = 'yeoncheon'        then jsonb_build_object('m', 'GET', 'url',
-      'http://library.yeoncheon.go.kr/searchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE'
+      'https://library.yeoncheon.go.kr/menu/10039/program/30005/searchResultList.do?searchType=SIMPLE&amp;searchKey=TITLE'
       || '&amp;searchCategory=BOOK&amp;viewType=LIST&amp;searchPubFormCode=MO&amp;currentPageNo=1&amp;searchDisplay=20'
       || '&amp;searchManageCode=ALL&amp;searchKeyword=' || private.nw_urlencode(p_q))
     -- 용인 / 고양 / 오산 / 서대문: 같은 누리집 계열이지만 검색 주소와 인자가 다릅니다
@@ -606,7 +610,7 @@ as $$
         when 'yongin' then 'https://lib.yongin.go.kr/intro/plusSearchResultList.do?'
         when 'goyang' then 'https://www.goyanglib.or.kr/center/program/searchResultList.do?'
         when 'osan'   then 'https://osanlibrary.go.kr/intro/program/plusSearchResultList.do?'
-        else               'http://lib.sdm.or.kr/sdmlib/program/searchResultList.do?'
+        else               'https://lib.sdm.or.kr/sdmlib/program/searchResultList.do?'
       end
       || 'searchType=SIMPLE&amp;searchCategory=BOOK&amp;searchKey=TITLE&amp;searchSort=KEY&amp;searchOrder=DESC'
       || '&amp;searchRecordCount=20&amp;searchBookClass=ALL&amp;currentPageNo=1&amp;viewStatus=TEXT&amp;preSearchKey=TITLE'
@@ -952,11 +956,16 @@ begin
     v_reg := substring(v_block from 'value="([^"]*)"');
     v_reg := btrim(coalesce(v_reg, ''));
 
-    v_title := substring(v_block from '&lt;h3&gt;&lt;a[^&gt;]*&gt;(.*?)&lt;/a&gt;');
+    -- 제목: 책 이름 칸(&lt;h3&gt;&lt;a …&gt;제목&lt;/a&gt;)의 '태그 없는 글자'만 뽑습니다.
+    --   (예전에는 카드 안쪽을 통째로 삼켜 저자·발행처·청구기호까지 제목에 들어왔습니다)
+    v_title := substring(v_block from '&lt;h3&gt;&lt;a[^&gt;]*&gt;([^&lt;]*)&lt;/a&gt;');
+    if v_title is null then
+      v_title := substring(v_block from '&lt;h3&gt;(.*?)&lt;/h3&gt;');
+    end if;
     v_title := btrim(regexp_replace(replace(coalesce(v_title, ''), '&amp;amp;', '&amp;'), '&lt;[^&gt;]*&gt;', '', 'g'));
+    v_title := regexp_replace(v_title, '\s+', ' ', 'g');
     if length(v_title) = 0 then
-      v_title := substring(v_block from 'alt="([^"]*)"');
-      v_title := btrim(coalesce(v_title, ''));
+      v_title := btrim(coalesce(substring(v_block from 'alt="([^"]*)"'), ''));
     end if;
     if length(v_title) = 0 then continue; end if;
 
@@ -1449,8 +1458,19 @@ begin
 
     v_head := substring(v_block from 'class="book_name"[^&gt;]*&gt;(.*?)&lt;/a&gt;');
     if v_head is null then continue; end if;
-    v_kor   := substring(v_head from '&lt;span class="kor on"&gt;(.*?)&lt;/span&gt;');
-    v_title := regexp_replace(coalesce(v_kor, v_head), '&lt;[^&gt;]*&gt;', ' ', 'g');
+    -- 제목: 고양·서대문처럼 책 이름 칸이 &lt;p class="kor on"&gt;&lt;a … title="불편한 편의점"&gt; 로
+    --   사이트가 정리해 둔 제목을 함께 주는 곳은 그 값을 먼저 씁니다.
+    --   (용인·오산·중랑은 책 이름 칸 안 첫 title 이 '팝업열림'·'상호대차신청' 같은 버튼 이름이라
+    --    그냥 첫 title 을 쓰면 제목이 통째로 버튼 이름이 됩니다. 그래서 &lt;p&gt; 안의 &lt;a&gt; 로 좁혀 봅니다.)
+    v_title := substring(v_block from 'class="book_name"[^&gt;]*&gt;[[:space:]]*&lt;p[^&gt;]*&gt;[[:space:]]*&lt;a[^&gt;]*title="([^"]*)"');
+    if v_title ~ '^(팝업열림|새창열림|위치출력|도서예약신청|상호대차|상세보기|선택)' then
+      v_title := null;
+    end if;
+    if v_title is null then
+      v_kor   := substring(v_head from '&lt;span class="kor on"&gt;(.*?)&lt;/span&gt;');
+      v_title := coalesce(v_kor, v_head);
+    end if;
+    v_title := regexp_replace(v_title, '&lt;[^&gt;]*&gt;', ' ', 'g');
     v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;amp;', '&amp;'), '&amp;nbsp;', ' '), '\s+', ' ', 'g'));
     v_title := btrim(regexp_replace(v_title, '^(도서|비도서|전자책|연속간행물|단행본)\s+', ''));
     v_title := btrim(regexp_replace(v_title, '^[0-9]{1,3}\.\s*', ''));
@@ -1634,7 +1654,78 @@ revoke all on function private.nw_parse_jnet(text, text) from public, anon, auth
 revoke all on function private.nw_parse_gbelib_list(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_gbelib_detail(text, text) from public, anon, authenticated;
 
--- 검색어와 제목이 서로를 포함할 때만 남깁니다(다른 책 걸러내기)
+-- 제목 비교 도우미 ---------------------------------------------------------
+--   같은 책도 누리집마다 '[큰글자책] 채식주의자', '(The) Vegetarian / 채식주의자',
+--   '채식주의자 : 한강 장편소설', '불편한 편의점. 2' 처럼 다르게 적혀 옵니다.
+--   괄호 묶음과 머리 표시(단행본·1.)를 지우고 '일부러 나눈 마디'로 견주려고,
+--   괄호를 지운 글자를 정규화한 값을 씁니다.
+create or replace function private.nw_title_core(p_text text)
+returns text
+language sql
+immutable
+as $$
+  select private.nw_norm(
+           regexp_replace(
+             regexp_replace(
+               regexp_replace(coalesce(p_text, ''),
+                              '[\(\[\{（〔【][^\)\]\}）〕】]*[\)\]\}）〕】]', ' ', 'g'),
+               '^[[:space:]]*[0-9]{1,3}[.)][[:space:]]*', ''),
+             '^[[:space:]]*(도서|비도서|전자책|연속간행물|단행본)[[:space:]]+', ''));
+$$;
+revoke all on function private.nw_title_core(text) from public, anon, authenticated;
+
+-- 같은 책인가?  0 = 같은 책, 1 = 같은 책의 다른 판본(큰글자책·2권 …), null = 다른 책
+--   ':' '/' ';' '|' 로 나눈 마디 하나가 검색어와 같으면 같은 책입니다.
+--   마디가 검색어로 시작하고(또는 그 반대) 남는 꼬리가 판본 표시뿐이어도 같은 책입니다.
+--   '모순의 제국'(꼬리 '의제국') · '모순수업'(꼬리 '수업') · '무민은 채식주의자'는 다른 책입니다.
+create or replace function private.nw_title_tier(p_title text, p_query text)
+returns int
+language sql
+immutable
+as $$
+  with q as (
+    select private.nw_title_core(p_query) as v_q
+  ), t as (
+    select private.nw_norm(s.seg) as v_ts
+      from regexp_split_to_table(
+             regexp_replace(
+               regexp_replace(
+                 regexp_replace(coalesce(p_title, ''),
+                                '[\(\[\{（〔【][^\)\]\}）〕】]*[\)\]\}）〕】]', ' ', 'g'),
+                 '^[[:space:]]*[0-9]{1,3}[.)][[:space:]]*', ''),
+               '^[[:space:]]*(도서|비도서|전자책|연속간행물|단행본)[[:space:]]+', ''),
+             '[:;/|｜：]') as s(seg)
+  )
+  select case
+           when length(q.v_q) = 0 then 0
+           when exists (select 1 from t
+                         where length(t.v_ts) &gt; 0 and t.v_ts = q.v_q) then 0
+           when exists (select 1
+                          from t
+                         where length(t.v_ts) &gt; 0
+                           and ((left(t.v_ts, length(q.v_q)) = q.v_q
+                                 and substr(t.v_ts, length(q.v_q) + 1) ~ tail.v_re)
+                             or (left(q.v_q, length(t.v_ts)) = t.v_ts
+                                 and substr(q.v_q, length(t.v_ts) + 1) ~ tail.v_re))) then 1
+           else null
+         end
+    from q, (
+      -- 남는 꼬리가 판본·권차 표시뿐이면 같은 책: 2 · 3권 · 상/하 · 큰글자책 · 김호연 장편소설 …
+      select '^([0-9]{1,3}(권|부)?|상|중|하|'
+             || '큰글자책|큰글자도서|큰글자판|큰글자|큰글씨|큰활자본|큰활자|'
+             || '대활자본|양장본|양장|반양장|개정신판|개정판|개정|증보판|증보|'
+             || '합본|완역판|완역|특별판|기념판|한정판|보급판|전자책|오디오북|'
+             || '[가-힣]{2,5}(장편|연작)소설)*$' as v_re
+    ) as tail;
+$$;
+revoke all on function private.nw_title_tier(text, text) from public, anon, authenticated;
+
+-- 검색어와 제목이 같은 책일 때만 남깁니다(다른 책 걸러내기)
+--   예전에는 '검색어 ⊂ 제목'이면 통과시켜서, 「모순」을 찾을 때 「모순의 제국」·「모순수업」·
+--   「코로나19, 자본주의의 모순이 낳은 재난」의 청구기호까지 《모순》 소장본처럼 보였습니다.
+--   이제는 제목 마디가 검색어와 같거나(판본 표시만 뒤에 붙은) 같은 책만 남깁니다.
+--   같은 책의 다른 판본([큰글자책] 채식주의자 · (The) Vegetarian/채식주의자 · 불편한 편의점 2)은
+--   그대로 남습니다.
 create or replace function private.nw_filter_by_title(p_items jsonb, p_query text)
 returns jsonb
 language sql
@@ -1644,9 +1735,7 @@ as $$
     from (
       select x, ord
         from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) with ordinality as t(x, ord)
-       where length(private.nw_norm(p_query)) = 0
-          or position(private.nw_norm(p_query) in private.nw_norm(x-&gt;&gt;'title')) &gt; 0
-          or position(private.nw_norm(x-&gt;&gt;'title') in private.nw_norm(p_query)) &gt; 0
+       where private.nw_title_tier(x-&gt;&gt;'title', p_query) is not null
        limit 20
     ) s;
 $$;

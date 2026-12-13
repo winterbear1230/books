@@ -1312,8 +1312,7 @@
     try { localStorage.setItem(KEYS.seeded, '1'); } catch (e) {}
   }
 
-  /* 이미 추천도서 142권을 담아 둔 기기에는 줄거리가 비어 있습니다.
-     새 seed-books.js 의 줄거리를 한 번 채워 넣습니다 (있는 책만). */
+  /* 이미 추천도서를 담아 둔 기기에도 줄거리·오타 수정·표지 교체를 반영합니다. */
   function backfillSeedSummaries() {
     var seed = window.LB_SEED || [];
     if (!Array.isArray(seed) || !seed.length) return;
@@ -1323,12 +1322,41 @@
       byId[String(b.id)] = b;
       byTitle[normKey(b.title)] = b;
     });
-    state.wish.forEach(function (w) {
-      if (String(w.summary || '').trim()) return;
-      var hit = byId[String(w.id)] || byTitle[normKey(w.title)];
-      if (hit) { w.summary = String(hit.summary); changed = true; }
+    var hasFirstFuture = state.wish.some(function (w) {
+      return normKey(w.title) === normKey('먼저 온 미래');
     });
-    if (changed) cacheWish();
+    var nextWish = [];
+    state.wish.forEach(function (w) {
+      if (w.id === 'seed-041' || w.title === '필연적 롤차의 지대') {
+        w.title = '필연적 혼자의 시대';
+        w.cover = 'https://image.aladin.co.kr/product/38466/75/cover500/k842135919_1.jpg';
+        if (!String(w.memo || '').trim() || String(w.memo).indexOf('표지 미확인') >= 0) {
+          w.memo = '2026 올해의 추천 책 · 추천 2';
+        }
+        changed = true;
+      }
+      if ((w.id === 'seed-049' || (w.title === '그리스 로마신화' && w.author === '이디스 해밀턴'))
+          && String(w.cover || '').indexOf('k822030604_1.jpg') >= 0) {
+        w.cover = 'https://image.aladin.co.kr/product/29205/30/cover500/k592837286_1.jpg';
+        changed = true;
+      }
+      if (w.id === 'seed-070' || (w.title === '미래' && w.author === '장강명')) {
+        changed = true;
+        if (hasFirstFuture) return;
+        w.title = '먼저 온 미래';
+        w.cover = 'https://image.aladin.co.kr/product/36659/88/cover500/8962626608_1.jpg';
+        w.memo = '2025·2026 올해의 추천 책';
+      }
+      if (!String(w.summary || '').trim()) {
+        var hit = byId[String(w.id)] || byTitle[normKey(w.title)];
+        if (hit) { w.summary = String(hit.summary); changed = true; }
+      }
+      nextWish.push(w);
+    });
+    if (changed) {
+      state.wish = nextWish;
+      cacheWish();
+    }
   }
 
   function loadWish() {

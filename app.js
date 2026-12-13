@@ -2172,11 +2172,11 @@
       var go;
       if (!live && info.site) {
         go = document.createElement('a');
-        go.className = 'lib-go';
+        go.className = 'lib-go site-go';
         go.href = info.site;
         go.target = '_blank';
         go.rel = 'noopener noreferrer';
-        go.textContent = '사이트';
+        go.textContent = '사이트 연결';
         go.style.textDecoration = 'none';
         go.style.display = 'inline-flex';
         go.style.alignItems = 'center';
@@ -2187,8 +2187,9 @@
       } else {
         go = document.createElement('button');
         go.type = 'button';
-        go.className = 'lib-go';
-        go.textContent = live ? '조회' : '사이트';
+        go.className = 'lib-go ' + (live ? 'live-go' : (info.site ? 'site-go' : 'none-go'));
+        go.textContent = live ? '바로 조회' : '사이트 연결';
+        if (live) go.title = '이 도서관에서 실시간으로 대출 여부를 조회해요';
         if (!live && !info.site) {
           go.disabled = true;
           go.textContent = '정보 없음';

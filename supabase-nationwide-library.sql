@@ -16,10 +16,12 @@
 --    (여러 번 실행해도 안전합니다 — 모두 create ... if not exists / or replace)
 --
 --  지금 실시간 조회가 되는 곳 (nw_library_list 로 확인)
---    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳
+--    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 27곳 / 중랑구립 6곳
 --    인천  인천광역시 통합도서관 8곳 (인천·청라국제·청라호수·영종하늘·마전·송도국제기구·시청 자료실)
---    경기  경기도교육청 통합도서관 11곳
+--    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳
 --    대구  시립·구립(범어·수성·중앙·달성 등) / 부산 시립 통합 / 울산 시 전체
+--    광주  전남광주통합특별시교육청 통합도서관 6곳
+--    경북  경상북도교육청 통합도서관 25곳
 --    충남교육청 통합 / 제주 도 전체
 --
 --  왜 서버가 대신 조회하나요?
@@ -406,7 +408,12 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('goe:mc', '경기', '경기교육청 광주도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&search_text=', true, null),
   ('goe:mf', '경기', '경기교육청 김포도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&search_text=', true, null),
   ('goe:md', '경기', '경기교육청 여주가남도서관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&search_text=', true, null),
-  ('goe:ml', '경기', '경기교육청 평생학습관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&search_text=', true, null)
+  ('goe:ml', '경기', '경기교육청 평생학습관', 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&search_text=', true, null),
+  ('jge',    '광주', '전남광주통합특별시교육청 통합도서관 · 6곳', 'https://lib.jge.go.kr/main/site/search/bookSearch.do?search_txt=', true, null),
+  ('gn',     '서울', '강남구립도서관 · 27곳', 'https://library.gangnam.go.kr/intro/index.do', true, null),
+  ('jungnang', '서울', '중랑구립도서관 · 6곳', 'https://jungnanglib.seoul.kr/intro/index.do', true, '동네 작은도서관 소장본까지 함께 나와요'),
+  ('paju',   '경기', '파주시립도서관 · 21곳', 'https://lib.paju.go.kr/jalib/index.do', true, null),
+  ('gbelib', '경북', '경상북도교육청 통합도서관 · 25곳', 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&search_text=', true, '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요. 고른 도서관에 없으면 같은 책을 가진 다른 경북교육청 도서관 소장본이 나올 수 있어요')
 on conflict (lib_key) do update
   set region = excluded.region, name = excluded.name, site = excluded.site,
       built = excluded.built, note = excluded.note;
@@ -437,6 +444,10 @@ create table if not exists private.nw_lib_cache (
 );
 revoke all on table private.nw_lib_cache from public, anon, authenticated;
 
+-- 예전 파서가 남긴 잘못된 캐시(status 는 '대출가능'인데 available 값이 false)를 지웁니다.
+-- 이 파일을 Run 하는 순간의 캐시만 남기고 모두 비웁니다(1회성 정리).
+delete from private.nw_lib_cache where created_at < now() - interval '1 minute';
+
 create table if not exists private.nw_lib_jobs (
   request_id bigint primary key,
   lib_key    text not null,
@@ -444,8 +455,10 @@ create table if not exists private.nw_lib_jobs (
   query      text not null,
   created_at timestamptz not null default now()
 );
--- 서울도서관은 검색(1) → 소장 상세(2) 두 번 받아옵니다. 나머지는 늘 1단계입니다.
+-- 서울도서관·경북교육청은 검색(1) → 소장 상세(2) 두 번 받아옵니다. 나머지는 늘 1단계입니다.
 alter table private.nw_lib_jobs add column if not exists stage int not null default 1;
+-- 앱이 고른 도서관 이름(경북처럼 여러 도서관 결과가 섞여 오는 곳에서 한 곳을 골라낼 때 씁니다)
+alter table private.nw_lib_jobs add column if not exists lib_name text;
 revoke all on table private.nw_lib_jobs from public, anon, authenticated;
 
 -- 도서관별 조회 요청(주소 + 방식) ---------------------------------------------
@@ -492,6 +505,24 @@ as $$
       'https://www.jeju.go.kr/tool/lib/search.jsp?q=' || private.nw_urlencode(p_q))
     when p_lib = 'cne'              then jsonb_build_object('m', 'GET', 'url',
       'https://lib.cne.go.kr/api/srch/bookSearch.do?menuId=MNU_0000000000000031&searchTxt=' || private.nw_urlencode(p_q))
+    when p_lib = 'jge'              then jsonb_build_object('m', 'GET', 'url',
+      'https://lib.jge.go.kr/main/site/search/bookSearch.do?cmd_name=bookandnonbooksearch&search_type=TOTAL'
+      || '&search_item=search_title&manage_code=MA,MB,MC,MD,ME,MF&search_txt=' || private.nw_urlencode(p_q))
+    when p_lib = 'gn'               then jsonb_build_object('m', 'GET', 'url',
+      'https://library.gangnam.go.kr/intro/plusSearchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'paju'             then jsonb_build_object('m', 'GET', 'url',
+      'https://lib.paju.go.kr/jalib/plusSearchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'jungnang'         then jsonb_build_object('m', 'GET', 'url',
+      'https://jungnanglib.seoul.kr/intro/menu/10003/program/30001/searchResultList.do?searchType=SIMPLE'
+      || '&searchKey=TITLE&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1'
+      || '&searchDisplay=20&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'gbelib'           then jsonb_build_object('m', 'GET', 'url',
+      'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&total_search_type=TOTAL'
+      || '&search_text=' || private.nw_urlencode(p_q))
     else null
   end;
 $$;
@@ -564,8 +595,9 @@ begin
     v_stat := substring(v_block from '대출가능여부</font>(.*?)</p>');
     v_stat := btrim(regexp_replace(regexp_replace(coalesce(v_stat, ''), '<!--.*?-->', ' ', 'g'), '<[^>]*>', ' ', 'g'));
     v_stat := btrim(regexp_replace(v_stat, '^[\s:]+', ''));
+    v_stat := btrim(regexp_replace(v_stat, '\s+', ' ', 'g'));
 
-    v_ok := (v_stat = '대출가능');
+    v_ok := (v_stat ~ '^대출\s*가능');
 
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'title', v_title, 'call_no', v_call, 'location', v_loc, 'reg_no', v_reg,
@@ -632,7 +664,7 @@ begin
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'title', v_title, 'call_no', v_call, 'location', v_loc, 'reg_no', v_reg,
       'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
-      'available', (v_stat = '대출가능')));
+      'available', (v_stat ~ '^대출\s*가능')));
     if jsonb_array_length(v_out) >= 20 then exit; end if;
   end loop;
 
@@ -963,11 +995,10 @@ begin
       v_title := btrim(coalesce(p_query, ''));
     end if;
     if length(v_reg) = 0 and length(v_call) = 0 then continue; end if;
-
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'title', v_title, 'call_no', v_call, 'location', v_loc, 'reg_no', v_reg,
       'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
-      'available', (v_stat = '대출가능')));
+      'available', (v_stat ~ '^대출\s*가능')));
     if jsonb_array_length(v_out) >= 20 then exit; end if;
   end loop;
 
@@ -1152,11 +1183,316 @@ begin
 end;
 $$;
 
+
+-- 광주·전남광주통합특별시교육청 통합도서관: 한 칸(book_area)이 소장본 한 권
+--   <p class="tit"><a ..><span>[도서관]</span> 제목</a></p> + 자료위치·청구기호 + 대출가능(비치)
+create or replace function private.nw_parse_jge(p_html text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_parts text[];
+  v_block text;
+  v_head  text;
+  v_title text;
+  v_lib   text;
+  v_room  text;
+  v_call  text;
+  v_stat  text;
+  v_out   jsonb := '[]'::jsonb;
+  i int;
+  n int;
+begin
+  if p_html is null or position('class="book_area"' in p_html) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  v_parts := string_to_array(p_html, '<div class="book_area">');
+  n := coalesce(array_length(v_parts, 1), 0);
+
+  for i in 2 .. n loop
+    v_block := v_parts[i];
+
+    v_head := substring(v_block from '<p class="tit">(.*?)</p>');
+    if v_head is null then continue; end if;
+
+    v_lib := substring(v_head from '<span>\s*\[([^\]]*)\]');
+    v_title := regexp_replace(v_head, '<[^>]*>', ' ', 'g');
+    v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;', '&'), '&nbsp;', ' '), '\s+', ' ', 'g'));
+    v_title := btrim(regexp_replace(v_title, '^\[[^\]]*\]\s*', ''));
+    if length(v_title) = 0 then continue; end if;
+
+    v_stat := substring(v_block from '<span class=[''"]activity[''"]>([^<]*)');
+    v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_room := substring(v_block from '<dt>자료위치</dt>\s*<dd>([^<]*)</dd>');
+    v_room := btrim(regexp_replace(replace(coalesce(v_room, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_call := substring(v_block from '<dt>청구기호</dt>\s*<dd>\s*([^<]*)');
+    v_call := btrim(regexp_replace(replace(coalesce(v_call, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'title', v_title, 'call_no', v_call,
+      'location', btrim(concat_ws(' ', btrim(coalesce(v_lib, '')), v_room)),
+      'reg_no', '',
+      'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
+      'available', (v_stat ~ '^대출\s*가능')));
+    if jsonb_array_length(v_out) >= 20 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+
+-- 강남구립·파주시립: 목록 한 칸(dl.bookDataWrap)이 소장본 한 권
+--   도서관 / 자료실 / 청구기호 / 등록번호 + <b class="emp3">대출가능[비치중]</b>
+create or replace function private.nw_parse_bookstat(p_html text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_parts text[];
+  v_block text;
+  v_head  text;
+  v_title text;
+  v_lib   text;
+  v_room  text;
+  v_call  text;
+  v_reg   text;
+  v_stat  text;
+  v_seen  text[] := '{}';
+  v_out   jsonb := '[]'::jsonb;
+  i int;
+  n int;
+begin
+  if p_html is null or position('bookStateBar' in p_html) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  v_parts := string_to_array(p_html, '<dl class="bookDataWrap">');
+  n := coalesce(array_length(v_parts, 1), 0);
+
+  for i in 2 .. n loop
+    v_block := v_parts[i];
+
+    v_head := substring(v_block from '<dt class="tit">(.*?)</dt>');
+    if v_head is null then continue; end if;
+    v_title := regexp_replace(v_head, '<[^>]*>', ' ', 'g');
+    v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;', '&'), '&nbsp;', ' '), '\s+', ' ', 'g'));
+    v_title := btrim(regexp_replace(v_title, '^(도서|비도서|전자책|연속간행물)\s+', ''));
+    v_title := btrim(regexp_replace(v_title, '^[0-9]{1,3}\.\s*', ''));
+    if length(v_title) = 0 then continue; end if;
+
+    v_lib := substring(v_block from '<span>\s*도서관\s*:\s*([^<]*)</span>');
+    v_lib := btrim(regexp_replace(replace(coalesce(v_lib, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_room := substring(v_block from '<span>\s*자료실\s*:\s*([^<]*)</span>');
+    v_room := btrim(regexp_replace(replace(coalesce(v_room, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_call := substring(v_block from '청구기호\s*:\s*([^<]*)');
+    v_call := btrim(regexp_replace(replace(coalesce(v_call, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_reg := substring(v_block from '<span>\s*등록번호\s*:\s*([^<]*)</span>');
+    v_reg := btrim(coalesce(v_reg, ''));
+    if length(v_reg) > 0 then
+      if v_reg = any (v_seen) then continue; end if;
+      v_seen := v_seen || v_reg;
+    end if;
+
+    v_stat := substring(v_block from '<p class="txt">\s*<b[^>]*>([^<]*)</b>');
+    v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'title', v_title, 'call_no', v_call,
+      'location', btrim(concat_ws(' ', v_lib, v_room)), 'reg_no', v_reg,
+      'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
+      'available', (v_stat ~ '^대출\s*가능')));
+    if jsonb_array_length(v_out) >= 20 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+
+-- 중랑구립: 목록 한 칸(div.bookArea)이 소장본 한 권
+--   book_name(국문화 제목) / info02(청구기호) / info03(동·자료실) / div.status
+create or replace function private.nw_parse_jungnang(p_html text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_parts text[];
+  v_block text;
+  v_head  text;
+  v_kor   text;
+  v_title text;
+  v_loc   text;
+  v_call  text;
+  v_stat  text;
+  v_out   jsonb := '[]'::jsonb;
+  i int;
+  n int;
+begin
+  if p_html is null or position('class="bookArea"' in p_html) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  v_parts := string_to_array(p_html, '<div class="bookArea">');
+  n := coalesce(array_length(v_parts, 1), 0);
+
+  for i in 2 .. n loop
+    v_block := v_parts[i];
+
+    v_head := substring(v_block from 'class="book_name">(.*?)</a>');
+    if v_head is null then continue; end if;
+    v_kor := substring(v_head from '<span class="kor on">(.*?)</span>');
+    v_title := regexp_replace(coalesce(v_kor, v_head), '<[^>]*>', ' ', 'g');
+    v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;', '&'), '&nbsp;', ' '), '\s+', ' ', 'g'));
+    if length(v_title) = 0 then continue; end if;
+
+    v_call := substring(v_block from 'info02[^>]*>\s*<div>\s*<p>([^<]*)');
+    v_call := btrim(regexp_replace(replace(coalesce(v_call, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_loc := substring(v_block from 'info03[^>]*>\s*<div>(.*?)</div>');
+    v_loc := btrim(regexp_replace(replace(coalesce(v_loc, ''), '&nbsp;', ' '), '<[^>]*>', ' ', 'g'));
+    v_loc := btrim(regexp_replace(v_loc, '\s+', ' ', 'g'));
+
+    v_stat := substring(v_block from '<div class="status">\s*<p>([^<]*)');
+    v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'title', v_title, 'call_no', v_call, 'location', v_loc, 'reg_no', '',
+      'status', case when length(v_stat) = 0 then '대출중' else v_stat end,
+      'available', (v_stat ~ '^대출\s*가능')));
+    if jsonb_array_length(v_out) >= 20 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+
+-- 경북교육청 통합도서관 1단계: 통합검색 목록 한 줄 = 한 도서관의 소장본
+--   제목 / 소속도서관 / 청구기호 / vLoca(소장처)·vCtrl(서지키)
+create or replace function private.nw_parse_gbelib_list(p_html text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_parts text[];
+  v_block text;
+  v_head  text;
+  v_title text;
+  v_lib   text;
+  v_call  text;
+  v_loca  text;
+  v_ctrl  text;
+  v_out   jsonb := '[]'::jsonb;
+  i int;
+  n int;
+begin
+  if p_html is null or position('class="name goDetail"' in p_html) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  v_parts := string_to_array(p_html, '<div class="row">');
+  n := coalesce(array_length(v_parts, 1), 0);
+
+  for i in 2 .. n loop
+    v_block := v_parts[i];
+
+    v_head := substring(v_block from 'class="name goDetail">(.*?)</a>');
+    if v_head is null then continue; end if;
+    v_title := regexp_replace(v_head, '<[^>]*>', ' ', 'g');
+    v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;', '&'), '&nbsp;', ' '), '\s+', ' ', 'g'));
+    if length(v_title) = 0 then continue; end if;
+
+    v_loca := substring(v_block from 'vLoca="([0-9]+)"');
+    v_ctrl := substring(v_block from 'vCtrl="([0-9]+)"');
+    if v_loca is null or v_ctrl is null then continue; end if;
+
+    v_lib := substring(v_block from '<p>\s*([^<]*도서관)\s*</p>');
+    v_lib := btrim(coalesce(v_lib, ''));
+
+    v_call := substring(v_block from '<span>\[([^\]]*)\]</span>');
+    v_call := btrim(regexp_replace(replace(coalesce(v_call, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'title', v_title, 'call_no', v_call, 'location', v_lib, 'loc', v_lib,
+      'vLoca', v_loca, 'vCtrl', v_ctrl, 'reg_no', '',
+      'status', '대출가능여부 확인 중', 'available', false));
+    if jsonb_array_length(v_out) >= 10 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+
+-- 경북교육청 통합도서관 2단계: 소장 상세 표
+--   No. / 소장위치 / 서가명 / 청구기호 / 등록정보 / 상태
+create or replace function private.nw_parse_gbelib_detail(p_html text, p_query text)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_parts text[];
+  v_block text;
+  v_cells text[];
+  v_loc   text;
+  v_call  text;
+  v_reg   text;
+  v_stat  text;
+  v_out   jsonb := '[]'::jsonb;
+  i int;
+  n int;
+begin
+  if p_html is null or position('소장위치' in p_html) = 0 then
+    return '[]'::jsonb;
+  end if;
+
+  v_parts := string_to_array(p_html, '<tr>');
+  n := coalesce(array_length(v_parts, 1), 0);
+
+  for i in 2 .. n loop
+    v_block := v_parts[i];
+    if position('<th' in v_block) > 0 then continue; end if;
+
+    v_cells := array(
+      select btrim(regexp_replace(replace(m[1], '&nbsp;', ' '), '<[^>]*>', ' ', 'g'))
+        from regexp_matches(v_block, '<td[^>]*>([^<]*)</td>', 'g') as t(m)
+    );
+    if coalesce(array_length(v_cells, 1), 0) < 6 then continue; end if;
+
+    v_loc  := btrim(regexp_replace(concat_ws(' ', v_cells[2], v_cells[3]), '\s+', ' ', 'g'));
+    v_call := btrim(regexp_replace(v_cells[4], '\s+', ' ', 'g'));
+    v_reg  := btrim(v_cells[5]);
+    v_stat := btrim(regexp_replace(v_cells[6], '\s+', ' ', 'g'));
+    if length(v_stat) = 0 then v_stat := '대출중'; end if;
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'title', btrim(coalesce(p_query, '')), 'call_no', v_call, 'location', v_loc,
+      'reg_no', v_reg, 'status', v_stat, 'available', (v_stat ~ '^대출\s*가능')));
+    if jsonb_array_length(v_out) >= 20 then exit; end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+
 revoke all on function private.nw_parse_seoul_brief(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_seoul_detail(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_sen(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_incheon(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_goe(text, text) from public, anon, authenticated;
+revoke all on function private.nw_parse_jge(text, text) from public, anon, authenticated;
+revoke all on function private.nw_parse_bookstat(text, text) from public, anon, authenticated;
+revoke all on function private.nw_parse_jungnang(text, text) from public, anon, authenticated;
+revoke all on function private.nw_parse_gbelib_list(text, text) from public, anon, authenticated;
+revoke all on function private.nw_parse_gbelib_detail(text, text) from public, anon, authenticated;
 
 -- 검색어와 제목이 서로를 포함할 때만 남깁니다(다른 책 걸러내기)
 create or replace function private.nw_filter_by_title(p_items jsonb, p_query text)
@@ -1188,6 +1524,7 @@ declare
   v_item   jsonb;
   v_key    text;
   v_q      text;
+  v_lname  text;
   v_call   jsonb;
   v_url    text;
   v_hdrs   jsonb;
@@ -1214,6 +1551,7 @@ begin
 
   for v_item in select * from jsonb_array_elements(p_queries) loop
     v_key := coalesce(v_item->>'key', '');
+    v_lname := btrim(coalesce(v_item->>'lib_name', ''));
     v_q   := private.nw_clean_query(v_item->>'title');
     if length(v_q) = 0 then continue; end if;
 
@@ -1256,8 +1594,8 @@ begin
       continue;
     end;
 
-    insert into private.nw_lib_jobs (request_id, lib_key, k, query)
-    values (v_id, v_lib, v_key, lower(v_q))
+    insert into private.nw_lib_jobs (request_id, lib_key, k, query, lib_name)
+    values (v_id, v_lib, v_key, lower(v_q), v_lname)
     on conflict (request_id) do nothing;
 
     v_req := v_req || jsonb_build_array(jsonb_build_object(
@@ -1285,6 +1623,7 @@ declare
   v_key    text;
   v_jkey   text;
   v_lib    text;
+  v_lname  text;
   v_q      text;
   v_stage  int;
   v_body   text;
@@ -1331,11 +1670,13 @@ begin
       continue;
     end if;
 
-    v_q := ''; v_stage := 1; v_jkey := '';
-    select j.query, coalesce(j.stage, 1), j.k into v_q, v_stage, v_jkey
+    v_q := ''; v_stage := 1; v_jkey := ''; v_lname := '';
+    select j.query, coalesce(j.stage, 1), j.k, coalesce(j.lib_name, '')
+      into v_q, v_stage, v_jkey, v_lname
       from private.nw_lib_jobs j where j.request_id = v_id;
     v_q    := coalesce(v_q, '');
     v_stage := coalesce(v_stage, 1);
+    v_lname := coalesce(v_lname, '');
     if length(coalesce(v_key, '')) = 0 then v_key := coalesce(v_jkey, ''); end if;
 
     -- 서울도서관 1단계(검색 목록) → 가장 잘 맞는 책의 소장 상세를 한 번 더 받아옵니다
@@ -1385,8 +1726,69 @@ begin
         continue;
       end if;
 
-      insert into private.nw_lib_jobs (request_id, lib_key, k, query, stage)
-      values (v_id2, v_lib, v_key, v_q, 2)
+      insert into private.nw_lib_jobs (request_id, lib_key, k, query, stage, lib_name)
+      values (v_id2, v_lib, v_key, v_q, 2, v_lname)
+      on conflict (request_id) do nothing;
+
+      v_wait := v_wait || jsonb_build_array(jsonb_build_object(
+        'key', v_key, 'lib', v_lib, 'id', v_id2));
+      continue;
+    end if;
+
+    -- 경북교육청 통합도서관 1단계(목록) → 고른 도서관의 소장 상세를 한 번 더 받아옵니다
+    if v_lib = 'gbelib' and v_stage = 1 then
+      v_items := private.nw_parse_gbelib_list(v_body, v_q);
+      v_items := private.nw_filter_by_title(v_items, v_q);
+
+      if jsonb_array_length(v_items) = 0 then
+        delete from net._http_response where id = v_id;
+        delete from private.nw_lib_jobs where request_id = v_id;
+        if coalesce(v_code, 0) = 200 and length(v_q) > 0 then
+          insert into private.nw_lib_cache (lib_key, query, items, created_at)
+          values (v_lib, v_q, '[]'::jsonb, now())
+          on conflict (lib_key, query) do update
+            set items = excluded.items, created_at = now();
+        end if;
+        v_done := v_done || jsonb_build_array(jsonb_build_object(
+          'key', v_key, 'lib', v_lib, 'copies', '[]'::jsonb, 'error', null));
+        continue;
+      end if;
+
+      select t.x into v_pick
+        from jsonb_array_elements(v_items) as t(x)
+       order by (case when length(private.nw_norm(v_lname)) > 0
+                       and position(private.nw_norm(v_lname) in private.nw_norm(t.x->>'loc')) > 0
+                      then 0 else 1 end),
+                (case when private.nw_norm(t.x->>'title') = private.nw_norm(v_q) then 0 else 1 end),
+                length(t.x->>'title')
+       limit 1;
+
+      v_url  := 'https://www.gbelib.kr/gbelib/intro/search/index_detail.do?vLoca='
+             || (v_pick->>'vLoca') || '&vCtrl=' || (v_pick->>'vCtrl');
+      v_hdrs := jsonb_build_object(
+        'User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept-Language', 'ko-KR,ko;q=0.9',
+        'Accept-Encoding', 'identity',
+        'X-Requested-With', 'XMLHttpRequest',
+        'Referer', 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150'
+      );
+      begin
+        v_id2 := net.http_get(v_url, '{}'::jsonb, v_hdrs, 20000);
+      exception when others then
+        v_id2 := null;
+      end;
+
+      delete from net._http_response where id = v_id;
+      delete from private.nw_lib_jobs where request_id = v_id;
+
+      if v_id2 is null then
+        v_done := v_done || jsonb_build_array(jsonb_build_object(
+          'key', v_key, 'lib', v_lib, 'copies', '[]'::jsonb, 'error', 'detail_fail'));
+        continue;
+      end if;
+
+      insert into private.nw_lib_jobs (request_id, lib_key, k, query, stage, lib_name)
+      values (v_id2, v_lib, v_key, v_q, 2, coalesce(v_pick->>'loc', ''))
       on conflict (request_id) do nothing;
 
       v_wait := v_wait || jsonb_build_array(jsonb_build_object(
@@ -1406,8 +1808,21 @@ begin
       when v_lib = 'daejeon'                           then private.nw_parse_daejeon(v_body, v_q)
       when v_lib = 'jeju'                              then private.nw_parse_jeju(v_body, v_q)
       when v_lib = 'cne'                               then private.nw_parse_cne(v_body, v_q)
+      when v_lib = 'jge'                               then private.nw_parse_jge(v_body, v_q)
+      when v_lib in ('gn', 'paju')                     then private.nw_parse_bookstat(v_body, v_q)
+      when v_lib = 'jungnang'                          then private.nw_parse_jungnang(v_body, v_q)
+      when v_lib = 'gbelib'                            then private.nw_parse_gbelib_detail(v_body, v_q)
       else '[]'::jsonb
     end;
+
+    -- 경북 소장 상세에는 자료실만 있어서, 어느 도서관 소장본인지 이름을 앞에 붙여 줍니다
+    if v_lib = 'gbelib' and length(v_lname) > 0 then
+      v_items := (
+        select coalesce(jsonb_agg(jsonb_set(x, '{location}',
+                 to_jsonb(btrim(v_lname || ' ' || coalesce(x->>'location', ''))))), '[]'::jsonb)
+          from jsonb_array_elements(v_items) as x
+      );
+    end if;
 
     v_items := private.nw_filter_by_title(v_items, v_q);
 

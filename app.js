@@ -64,6 +64,26 @@
       site: 'https://www.gb.go.kr/lib/main.tc' },
     { key: 'cne',    region: '충남', name: '충청남도교육청 통합도서관', built: true,
       site: 'https://lib.cne.go.kr/api/srch/bookSearch.do?menuId=MNU_0000000000000031&searchTxt=' },
+    { key: 'jge',    region: '광주', name: '전남광주통합특별시교육청 통합도서관 · 6곳', built: true,
+      engine: 'jge',
+      note: '중앙·금호·학생교육문화회관·송정다가치·최상준 등 6곳을 함께 찾아요.',
+      site: 'https://lib.jge.go.kr/main/site/search/bookSearch.do?search_txt=' },
+    { key: 'gn',     region: '서울', name: '강남구립도서관 · 14곳', built: true,
+      engine: 'gn',
+      note: '대치·역삼·논현·못골·청담 등 강남구립 도서관을 함께 찾아요.',
+      site: 'https://library.gangnam.go.kr/intro/index.do' },
+    { key: 'jungnang', region: '서울', name: '중랑구립도서관 · 6곳', built: true,
+      engine: 'jungnang',
+      note: '동네 작은도서관 소장본까지 함께 나와요.',
+      site: 'https://jungnanglib.seoul.kr/intro/index.do' },
+    { key: 'paju',   region: '경기', name: '파주시립도서관 · 18곳', built: true,
+      engine: 'paju',
+      note: '중앙·가람·교하·한울 등 파주시립 도서관을 함께 찾아요.',
+      site: 'https://lib.paju.go.kr/jalib/index.do' },
+    { key: 'gbelib', region: '경북', name: '경상북도교육청 통합도서관 · 25곳', built: true,
+      engine: 'gbelib',
+      note: '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요. 고른 도서관에 없으면 다른 경북교육청 도서관 소장본이 나올 수 있어요.',
+      site: 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&search_text=' },
     { key: 'jeonbuk',  region: '전북', name: '전북특별자치도교육청 통합도서관', built: false,
       site: 'https://lib.jbe.go.kr/' },
     { key: 'chungbuk', region: '충북', name: '충청북도교육청도서관', built: false,
@@ -108,7 +128,8 @@
   /* 서버(nw_library_list)가 알려 주는 실시간 조회 가능 목록.
      새 SQL을 아직 넣지 않은 서버라면 함수가 없으므로, 아래 기본 목록만 씁니다. */
   var LIVE_FALLBACK = { seoul: 1, sen: 1, incheon: 1, goe: 1,
-                        busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1 };
+                        busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1,
+                        jge: 1, gn: 1, jungnang: 1, paju: 1, gbelib: 1 };
   var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
   var serverLiveAsked = false;
   var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)
@@ -1356,10 +1377,11 @@
       return;
     }
 
-    /* 지역 통합 엔진(제주·울산·충남교육청)은 그 지역 여러 도서관 결과를 함께 돌려줍니다.
+    /* 지역 통합 엔진(제주·울산·충남교육청·광주교육청·강남·중랑·파주·경북)은 그 지역 여러 도서관 결과를 함께 돌려줍니다.
        고른 도서관의 소장본이 앞에 오도록 이름을 기억해 둡니다. */
     var pickName = '';
-    if (engine === 'jeju' || engine === 'ulsan' || engine === 'cne') pickName = info.name;
+    if (engine === 'jeju' || engine === 'ulsan' || engine === 'cne' || engine === 'jge'
+        || engine === 'gn' || engine === 'jungnang' || engine === 'paju' || engine === 'gbelib') pickName = info.name;
 
     state.libSeq += 1;
     state.lib = {
@@ -1409,7 +1431,7 @@
 
       rpc('nw_lib_check_start', {
         p_lib: engine,
-        p_queries: chunk.map(function (it) { return { key: it.key, title: it.title }; })
+        p_queries: chunk.map(function (it) { return { key: it.key, title: it.title, lib_name: state.lib.name }; })
       }).then(function (res) {
         if (!state.lib || state.lib.seq !== seq) return;
         ((res && res.cached) || []).forEach(applyLibResult);
@@ -1556,7 +1578,7 @@
     st.items.forEach(function (it) {
       var copies = st.copies[it.key];
       if (!copies || st.failed[it.key]) { totalWait += 1; return; }
-      var av = copies.filter(function (c) { return c.available; });
+      var av = copies.filter(isCopyAvail);
       if (av.length) totalAvail += 1; else totalNone += 1;
     });
 
@@ -1599,7 +1621,7 @@
         return;
       }
 
-      var av = copies.filter(function (c) { return c.available; });
+      var av = copies.filter(isCopyAvail);
       if (!av.length) return;   // 대출 중인 책은 아래에 모아서
 
       if (st.filter) {
@@ -1632,7 +1654,7 @@
     st.items.forEach(function (it) {
       var copies = st.copies[it.key];
       if (!copies || st.failed[it.key]) return;
-      if (copies.some(function (c) { return c.available; })) return;
+      if (copies.some(isCopyAvail)) return;
       others.push({ it: it, copies: copies });
     });
 
@@ -1658,6 +1680,16 @@
       '청구기호는 서가에서 책을 찾는 번호예요. 대출 여부는 조회한 순간의 상태라서, 방문 전에 한 번 더 확인하시면 좋아요.');
     body.appendChild(note);
     body.appendChild(libSiteLink(st));
+  }
+
+  /* 소장본 한 건이 지금 빌릴 수 있는지.
+     도서관이 보내는 status 글자가 '대출가능'인데 available 값이 비어 있는 경우가 있어
+     (예: '대출가능\r\n   ') 두 가지를 함께 봅니다. */
+  function isCopyAvail(c) {
+    if (!c) return false;
+    if (c.available) return true;
+    var s = String(c.status || '').replace(/\s+/g, ' ').trim();
+    return /^대출\s*가능|^비치\s*중/.test(s);
   }
 
   /* 소장 위치 문자열에 고른 도서관 이름이 들어 있는지 (지역 통합 검색용) */

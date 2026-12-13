@@ -1418,6 +1418,7 @@
       built: live,
       note: info.note || '',
       items: items,          // 선택한 책 전부
+      retryOnly: retryItems ? retryItems.length : 0,   // 실패한 책만 다시 찾을 때 그 권수
       copies: {},
       failed: {},
       pending: [],
@@ -1622,6 +1623,11 @@
     stat(totalAvail, '지금 대출가능', 'ok');
     stat(totalNone, '빌릴 수 없음', 'no');
     body.appendChild(sum);
+
+    if (st.retryOnly) {
+      body.appendChild(el('p', 'lib-note',
+        '확인하지 못했던 ' + st.retryOnly + '권만 다시 찾았어요.'));
+    }
 
     if (st.filter) {
       /* 고른 도서관 말고 다른 분관 소장본이 섞여 나올 때만 안내합니다 */

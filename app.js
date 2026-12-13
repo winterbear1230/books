@@ -76,6 +76,10 @@
       engine: 'jungnang',
       note: '동네 작은도서관 소장본까지 함께 나와요.',
       site: 'https://jungnanglib.seoul.kr/intro/index.do' },
+    { key: 'junggu', region: '서울', name: '중구립도서관 · 7곳', built: true,
+      engine: 'junggu',
+      note: '장주동 스마트도서관 같은 곳의 소장본까지 함께 나와요.',
+      site: 'https://www.junggulib.or.kr/index.do' },
     { key: 'paju',   region: '경기', name: '파주시립도서관 · 18곳', built: true,
       engine: 'paju',
       note: '중앙·가람·교하·한울 등 파주시립 도서관을 함께 찾아요.',
@@ -129,7 +133,7 @@
      새 SQL을 아직 넣지 않은 서버라면 함수가 없으므로, 아래 기본 목록만 씁니다. */
   var LIVE_FALLBACK = { seoul: 1, sen: 1, incheon: 1, goe: 1,
                         busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1,
-                        jge: 1, gn: 1, jungnang: 1, paju: 1, gbelib: 1 };
+                        jge: 1, gn: 1, jungnang: 1, junggu: 1, paju: 1, gbelib: 1 };
   var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
   var serverLiveAsked = false;
   var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)
@@ -1381,7 +1385,8 @@
        고른 도서관의 소장본이 앞에 오도록 이름을 기억해 둡니다. */
     var pickName = '';
     if (engine === 'jeju' || engine === 'ulsan' || engine === 'cne' || engine === 'jge'
-        || engine === 'gn' || engine === 'jungnang' || engine === 'paju' || engine === 'gbelib') pickName = info.name;
+        || engine === 'gn' || engine === 'jungnang' || engine === 'junggu'
+        || engine === 'paju' || engine === 'gbelib') pickName = info.name;
 
     state.libSeq += 1;
     state.lib = {

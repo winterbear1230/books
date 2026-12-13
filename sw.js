@@ -1,7 +1,7 @@
 /* 나의 독서기록 · 서비스 워커
    화면(index.html, app.js, seed-books.js)은 항상 네트워크에서 먼저 받아 최신 상태를 보여주고,
    인터넷이 없을 때만 캐시를 씁니다. 책 목록은 이 기기(localStorage)에 있습니다. */
-const CACHE = 'library-bookshelf-v24';
+const CACHE = 'library-bookshelf-v25';
 const ASSETS = [
   './',
   './index.html',

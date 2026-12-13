@@ -16,7 +16,7 @@
 --    (여러 번 실행해도 안전합니다 — 모두 create ... if not exists / or replace)
 --
 --  지금 실시간 조회가 되는 곳 (nw_library_list 로 확인)
---    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 27곳 / 중랑구립 6곳
+--    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 14곳 / 중랑구립 6곳 / 중구립 19곳
 --    인천  인천광역시 통합도서관 8곳 (인천·청라국제·청라호수·영종하늘·마전·송도국제기구·시청 자료실)
 --    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳
 --    대구  시립·구립(범어·수성·중앙·달성 등) / 부산 시립 통합 / 울산 시 전체
@@ -412,6 +412,7 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('jge',    '광주', '전남광주통합특별시교육청 통합도서관 · 6곳', 'https://lib.jge.go.kr/main/site/search/bookSearch.do?search_txt=', true, null),
   ('gn',     '서울', '강남구립도서관 · 27곳', 'https://library.gangnam.go.kr/intro/index.do', true, null),
   ('jungnang', '서울', '중랑구립도서관 · 6곳', 'https://jungnanglib.seoul.kr/intro/index.do', true, '동네 작은도서관 소장본까지 함께 나와요'),
+  ('junggu', '서울', '중구립도서관 · 19곳', 'https://www.junggulib.or.kr/index.do', true, '스마트도서관 소장본까지 함께 나와요'),
   ('paju',   '경기', '파주시립도서관 · 21곳', 'https://lib.paju.go.kr/jalib/index.do', true, null),
   ('gbelib', '경북', '경상북도교육청 통합도서관 · 25곳', 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&search_text=', true, '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요. 고른 도서관에 없으면 같은 책을 가진 다른 경북교육청 도서관 소장본이 나올 수 있어요')
 on conflict (lib_key) do update
@@ -518,6 +519,10 @@ as $$
       || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
     when p_lib = 'jungnang'         then jsonb_build_object('m', 'GET', 'url',
       'https://jungnanglib.seoul.kr/intro/menu/10003/program/30001/searchResultList.do?searchType=SIMPLE'
+      || '&searchKey=TITLE&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1'
+      || '&searchDisplay=20&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'junggu'           then jsonb_build_object('m', 'GET', 'url',
+      'https://www.junggulib.or.kr/SJGL/program/searchResultList.do?searchType=SIMPLE'
       || '&searchKey=TITLE&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1'
       || '&searchDisplay=20&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
     when p_lib = 'gbelib'           then jsonb_build_object('m', 'GET', 'url',
@@ -1316,8 +1321,8 @@ begin
 end;
 $$;
 
--- 중랑구립: 목록 한 칸(div.bookArea)이 소장본 한 권
---   book_name(국문화 제목) / info02(청구기호) / info03(동·자료실) / div.status
+-- 중랑구립·중구립: 목록 한 칸(div.bookArea)이 소장본 한 권
+--   book_name(국문화 제목) / info02(청구기호) / info03(동·자료실) / 상태(div.status 또는 info04)
 create or replace function private.nw_parse_jungnang(p_html text, p_query text)
 returns jsonb
 language plpgsql
@@ -1330,6 +1335,7 @@ declare
   v_kor   text;
   v_title text;
   v_loc   text;
+  v_cb    text;
   v_call  text;
   v_stat  text;
   v_out   jsonb := '[]'::jsonb;
@@ -1353,7 +1359,12 @@ begin
     v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;', '&'), '&nbsp;', ' '), '\s+', ' ', 'g'));
     if length(v_title) = 0 then continue; end if;
 
-    v_call := substring(v_block from 'info02[^>]*>\s*<div>\s*<p>([^<]*)');
+    -- 청구기호는 info02 안쪽에 있습니다. 중구는 <p class="mobileHide">에, 중랑은 첫 <p>에 옵니다.
+    v_cb := substring(v_block from 'info02[^>]*>\s*<div>(.*?)</div>');
+    v_call := substring(v_cb from '<p[^>]*class="mobileHide"[^>]*>\s*([^<]*)');
+    if v_call is null then
+      v_call := substring(v_cb from '<p>([^<]*)');
+    end if;
     v_call := btrim(regexp_replace(replace(coalesce(v_call, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
 
     v_loc := substring(v_block from 'info03[^>]*>\s*<div>(.*?)</div>');
@@ -1361,6 +1372,9 @@ begin
     v_loc := btrim(regexp_replace(v_loc, '\s+', ' ', 'g'));
 
     v_stat := substring(v_block from '<div class="status">\s*<p>([^<]*)');
+    if v_stat is null then
+      v_stat := substring(v_block from 'info04[^>]*>\s*<div>\s*<p[^>]*>\s*([^<]*)');
+    end if;
     v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
 
     v_out := v_out || jsonb_build_array(jsonb_build_object(
@@ -1810,7 +1824,7 @@ begin
       when v_lib = 'cne'                               then private.nw_parse_cne(v_body, v_q)
       when v_lib = 'jge'                               then private.nw_parse_jge(v_body, v_q)
       when v_lib in ('gn', 'paju')                     then private.nw_parse_bookstat(v_body, v_q)
-      when v_lib = 'jungnang'                          then private.nw_parse_jungnang(v_body, v_q)
+      when v_lib in ('jungnang', 'junggu')             then private.nw_parse_jungnang(v_body, v_q)
       when v_lib = 'gbelib'                            then private.nw_parse_gbelib_detail(v_body, v_q)
       else '[]'::jsonb
     end;

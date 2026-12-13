@@ -461,7 +461,7 @@ revoke all on table private.nw_lib_cache from public, anon, authenticated;
 -- 이 파일을 Run 하는 순간의 캐시만 남기고 모두 비웁니다(1회성 정리).
 delete from private.nw_lib_cache where created_at < now() - interval '1 minute';
 -- 파서(소장 위치·청구기호 뽑기)를 고친 도서관은 예전에 잘못 뽑아 둔 캐시를 바로 지웁니다.
-delete from private.nw_lib_cache where lib_key in ('jungnang', 'junggu');
+delete from private.nw_lib_cache where lib_key in ('jungnang', 'junggu', 'cne');
 
 create table if not exists private.nw_lib_jobs (
   request_id bigint primary key,
@@ -897,6 +897,7 @@ declare
   v_loc   text;
   v_lib   text;
   v_stat  text;
+  v_cb    text;
   v_reg   text;
   v_out   jsonb := '[]'::jsonb;
   i int;
@@ -932,7 +933,13 @@ begin
     v_lib := substring(v_block from '<cite[^>]*>([^<]*)</cite>');
     v_lib := btrim(coalesce(v_lib, ''));
 
-    v_stat := substring(v_block from '<th scope="col">대출가능여부</th>.*?<td>\s*([^<]*)');
+    -- 대출가능여부: 표 머리글 위치를 찾아 그 뒤 첫 <td> 를 봅니다.
+    --   (줄바꿈이 끼어 있어도 뽑히도록 점(.)에 기대지 않고 잘라 씁니다)
+    v_stat := null;
+    if position('대출가능여부</th>' in v_block) > 0 then
+      v_cb := substr(v_block, position('대출가능여부</th>' in v_block));
+      v_stat := substring(v_cb from '<td>\s*([^<]*)');
+    end if;
     v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
 
     v_out := v_out || jsonb_build_array(jsonb_build_object(

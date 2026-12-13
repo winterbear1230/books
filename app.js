@@ -76,9 +76,8 @@
       engine: 'jungnang',
       note: '동네 작은도서관 소장본까지 함께 나와요.',
       site: 'https://jungnanglib.seoul.kr/intro/index.do' },
-    { key: 'junggu', region: '서울', name: '중구립도서관 · 7곳', built: true,
-      engine: 'junggu',
-      note: '장주동 스마트도서관 같은 곳의 소장본까지 함께 나와요.',
+    { key: 'junggu', region: '서울', name: '중구립도서관 · 7곳', built: false,
+      note: '누리집 인증서 문제로 서버가 대신 읽지 못해요. 아래 사이트에서 직접 확인해 주세요.',
       site: 'https://www.junggulib.or.kr/index.do' },
     { key: 'paju',   region: '경기', name: '파주시립도서관 · 18곳', built: true,
       engine: 'paju',
@@ -88,6 +87,24 @@
       engine: 'gbelib',
       note: '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요. 고른 도서관에 없으면 다른 경북교육청 도서관 소장본이 나올 수 있어요.',
       site: 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&search_text=' },
+    { key: 'snlib', region: '경기', name: '성남시립도서관 · 18곳', built: true,
+      engine: 'snlib', site: 'https://www.snlib.go.kr/intro/index.do' },
+    { key: 'yongin', region: '경기', name: '용인시립도서관 · 19곳', built: true,
+      engine: 'yongin', site: 'https://lib.yongin.go.kr/intro/index.do' },
+    { key: 'goyang', region: '경기', name: '고양시립도서관 · 18곳', built: true,
+      engine: 'goyang', site: 'https://www.goyanglib.or.kr/center/index.do' },
+    { key: 'osan', region: '경기', name: '오산시립도서관 · 7곳', built: true,
+      engine: 'osan', site: 'https://osanlibrary.go.kr/intro/index.do' },
+    { key: 'pocheon', region: '경기', name: '포천시립도서관 · 7곳', built: true,
+      engine: 'pocheon', site: 'https://lib.pocheon.go.kr/intro/index.do' },
+    { key: 'yeoncheon', region: '경기', name: '연천군립도서관 · 2곳', built: true,
+      engine: 'yeoncheon', site: 'http://library.yeoncheon.go.kr' },
+    { key: 'mapo', region: '서울', name: '마포구립도서관 · 6곳', built: true,
+      engine: 'mapo', site: 'https://mplib.mapo.go.kr/mcl/index.do' },
+    { key: 'yslib', region: '서울', name: '용산구립도서관 · 2곳', built: true,
+      engine: 'yslib', site: 'https://www.yslibrary.or.kr/dream/index.do' },
+    { key: 'sdm', region: '서울', name: '서대문구립도서관 · 3곳', built: true,
+      engine: 'sdm', site: 'http://lib.sdm.or.kr' },
     { key: 'jeonbuk',  region: '전북', name: '전북특별자치도교육청 통합도서관', built: false,
       site: 'https://lib.jbe.go.kr/' },
     { key: 'chungbuk', region: '충북', name: '충청북도교육청도서관', built: false,
@@ -133,7 +150,9 @@
      새 SQL을 아직 넣지 않은 서버라면 함수가 없으므로, 아래 기본 목록만 씁니다. */
   var LIVE_FALLBACK = { seoul: 1, sen: 1, incheon: 1, goe: 1,
                         busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1,
-                        jge: 1, gn: 1, jungnang: 1, junggu: 1, paju: 1, gbelib: 1 };
+                        jge: 1, gn: 1, jungnang: 1, paju: 1, gbelib: 1,
+                        snlib: 1, yongin: 1, goyang: 1, osan: 1, pocheon: 1, yeoncheon: 1,
+                        mapo: 1, yslib: 1, sdm: 1 };
   var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
   var serverLiveAsked = false;
   var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)
@@ -1354,13 +1373,14 @@
     return box;
   }
 
-  /* 서버 함수(nw_lib_check_start)는 한 번에 15권까지만 받습니다.
-     그래서 고른 책 전체를 15권씩 묶어 차례로 물어보고, 돌아온 요청 번호를
-     모았다가 결과를 한꺼번에 받아옵니다. (책이 몇 권이든 한 번에 조회) */
-  var LIB_CHUNK = 15;      // check_start 가 받는 최대 권수
+  /* 서버 함수(nw_lib_check_start)는 한 번에 15권까지 받습니다.
+     도서관 서버가 한꺼번에 몰리면 버거워하므로 8권씩 묶고 사이에 400ms 쉬어 가며
+     차례로 물어보고, 돌아온 요청 번호를 모았다가 결과를 한꺼번에 받아옵니다. */
+  var LIB_CHUNK = 8;        // check_start 가 받는 최대 권수 (많이 보내면 도서관 서버가 버거워해요)
+  var LIB_CHUNK_PAUSE = 400; // 묶음 사이 숨 고르기(ms)
   var LIB_POLL_BATCH = 15; // check_result 한 번에 물어볼 요청 수
 
-  function startLibraryLookup(libKey) {
+  function startLibraryLookup(libKey, opts) {
     if (state.tab !== 'wish') switchTab('wish');
     var info = libInfo(libKey);
     if (!info) { toast('도서관을 먼저 골라 주세요'); return; }
@@ -1370,23 +1390,21 @@
     var live = liveOk(engine);
 
     var selCount = Object.keys(state.wishSel).filter(function (k) { return state.wishSel[k]; }).length;
-    if (!selCount && state.wish.length > 30) {
+    var retryItems = (opts && opts.items && opts.items.length) ? opts.items.slice() : null;
+    if (!retryItems && !selCount && state.wish.length > 30) {
       toast('조회할 책을 먼저 선택해 주세요. (위시리스트 ' + state.wish.length + '권 전체는 한 번에 조회하지 않아요)');
       switchTab('wish');
       return;
     }
-    var items = wishLookupItems();
+    var items = retryItems || wishLookupItems();
     if (!items.length) {
       toast('먼저 위시리스트에 책을 담아 주세요');
       return;
     }
 
-    /* 지역 통합 엔진(제주·울산·충남교육청·광주교육청·강남·중랑·파주·경북)은 그 지역 여러 도서관 결과를 함께 돌려줍니다.
-       고른 도서관의 소장본이 앞에 오도록 이름을 기억해 둡니다. */
-    var pickName = '';
-    if (engine === 'jeju' || engine === 'ulsan' || engine === 'cne' || engine === 'jge'
-        || engine === 'gn' || engine === 'jungnang' || engine === 'junggu'
-        || engine === 'paju' || engine === 'gbelib') pickName = info.name;
+    /* 고른 도서관 이름을 기억해 두면, 통합 검색에서 그 도서관 소장본이 맨 위로 옵니다.
+       (여러 곳을 한꺼번에 찾는 통합 항목은 이름이 '… · 18곳' 꼴이라 걸러 냅니다) */
+    var pickName = pickFilterName(info);
 
     state.libSeq += 1;
     state.lib = {
@@ -1423,7 +1441,7 @@
     state.lib.chunkTotal = chunks.length;
 
     var at = 0;
-    function nextChunk() {
+    function sendChunk() {
       if (!state.lib || state.lib.seq !== seq) return;
       if (at >= chunks.length) {
         state.lib.phase = state.lib.pending.length ? 'poll' : 'done';
@@ -1472,6 +1490,12 @@
         renderLibSheet();
         nextChunk();
       });
+    }
+    /* 묶음 사이에 400ms 숨 고르기 — 도서관 서버가 잠깐 쉴 틈을 줍니다 */
+    function nextChunk() {
+      if (!state.lib || state.lib.seq !== seq) return;
+      if (at === 0) { sendChunk(); return; }
+      setTimeout(sendChunk, LIB_CHUNK_PAUSE);
     }
     nextChunk();
   }
@@ -1600,14 +1624,43 @@
     body.appendChild(sum);
 
     if (st.filter) {
-      body.appendChild(el('p', 'lib-note mine-note',
-        '「' + st.filter + '」 소장본을 먼저 보여드려요. 같은 지역 다른 도서관 결과도 함께 나와요.'));
+      /* 고른 도서관 말고 다른 분관 소장본이 섞여 나올 때만 안내합니다 */
+      var anyOther = false;
+      for (var oi = 0; oi < st.items.length && !anyOther; oi++) {
+        var cps = st.copies[st.items[oi].key] || [];
+        for (var ci = 0; ci < cps.length; ci++) {
+          if (!copyIsMine(cps[ci].location, st.filter)) { anyOther = true; break; }
+        }
+      }
+      body.appendChild(el('p', 'lib-note mine-note', anyOther
+        ? '「' + st.filter + '」 소장본을 먼저 보여드려요. 같은 지역 다른 도서관 결과도 함께 나와요.'
+        : '「' + st.filter + '」 소장본만 보여드려요.'));
     }
 
     if (totalWait) {
       body.appendChild(el('p', 'cap-status', st.phase === 'done'
         ? '확인하지 못한 책이 ' + totalWait + '권 있어요. 잠시 뒤 다시 찾아봐 주세요.'
         : '도서관에 확인하는 중… ' + totalWait + '권 남았어요'));
+
+      /* 확인 실패한 책만 모아 다시 조회 — 100권 넘게 한꺼번에 찾을 때
+         도서관 서버가 잠깐 버거워하는 경우가 있어, 실패한 책만 골라 다시 물어봅니다. */
+      if (st.phase === 'done') {
+        var retryFailed = document.createElement('button');
+        retryFailed.type = 'button';
+        retryFailed.className = 'mini-btn solid';
+        retryFailed.style.marginTop = '8px';
+        retryFailed.style.height = '38px';
+        retryFailed.style.padding = '0 16px';
+        retryFailed.style.borderRadius = '12px';
+        retryFailed.textContent = '실패한 책만 다시 조회 (' + totalWait + '권)';
+        retryFailed.addEventListener('click', function () {
+          var keys = Object.keys(st.failed || {});
+          var sub = st.items.filter(function (it) { return keys.indexOf(it.key) >= 0; });
+          if (!sub.length) return;
+          startLibraryLookup(st.rowKey || st.lib, { items: sub });
+        });
+        body.appendChild(retryFailed);
+      }
     }
 
     var list = el('div', '');
@@ -1629,13 +1682,8 @@
       var av = copies.filter(isCopyAvail);
       if (!av.length) return;   // 대출 중인 책은 아래에 모아서
 
-      if (st.filter) {
-        av.sort(function (a, b) {
-          return (copyIsMine(b.location, st.filter) ? 1 : 0) - (copyIsMine(a.location, st.filter) ? 1 : 0);
-        });
-      }
-
-      av.sort(function (a, b) { return titleScore(a.title, it.title) - titleScore(b.title, it.title); });
+      /* 정렬: ① 고른 도서관 소장본 → ② 지금 빌릴 수 있는 것 → ③ 제목이 정확한 것 */
+      av.sort(function (a, b) { return copySortKey(b, it.title, st.filter) - copySortKey(a, it.title, st.filter); });
 
       var card = el('div', 'lib-book');
       var head = el('div', 'lib-book-head');
@@ -1643,6 +1691,10 @@
       head.appendChild(el('div', 'lib-book-title', it.title));
       head.appendChild(el('span', 'pill ok', av.length > 1 ? '대출가능 ' + av.length : '대출가능'));
       card.appendChild(head);
+
+      if (st.filter && !av.some(function (c) { return copyIsMine(c.location, st.filter); })) {
+        card.appendChild(el('div', 'copy-sub', '고른 도서관 소장 없음 · 인근 분관 소장본'));
+      }
 
       av.slice(0, 4).forEach(function (c) {
         card.appendChild(copyRow(c));
@@ -1668,15 +1720,38 @@
       sep.appendChild(el('span', '', '지금은 빌릴 수 없는 책 ' + others.length + '권'));
       body.appendChild(sep);
 
+      /* 여기서도 고른 도서관 소장본이 먼저 오도록 정렬합니다 */
+      others.forEach(function (o) {
+        o.copies.sort(function (a, b) {
+          return copySortKey(b, o.it.title, st.filter) - copySortKey(a, o.it.title, st.filter);
+        });
+      });
+      others.sort(function (a, b) {
+        return copySortKey(b.copies[0], b.it.title, st.filter) - copySortKey(a.copies[0], a.it.title, st.filter);
+      });
+
       others.forEach(function (o) {
         var card = el('div', 'lib-book muted');
         var head = el('div', 'lib-book-head');
         head.appendChild(libCoverNode(o.it));
         head.appendChild(el('div', 'lib-book-title', o.it.title));
-        head.appendChild(el('span', 'pill no', o.copies.length
-          ? shortLibStatus(o.copies[0].status)
-          : '이 도서관에 없음'));
+
+        var stText = o.copies.length ? String(o.copies[0].status || '') : '';
+        if (!o.copies.length) {
+          head.appendChild(el('span', 'pill no', '이 도서관에 없음'));
+        } else if (/문의/.test(stText)) {
+          /* 울산처럼 대출 여부를 알려 주지 않는 곳 — '빌릴 수 없음'이 아니라 '소장만 확인' */
+          head.appendChild(el('span', 'pill wait', '소장 정보 확인'));
+        } else {
+          head.appendChild(el('span', 'pill no', shortLibStatus(stText)));
+        }
         card.appendChild(head);
+
+        /* 어느 도서관 어느 자료실, 청구기호가 무엇인지 보이게 합니다 */
+        if (o.copies.length) {
+          o.copies.slice(0, 3).forEach(function (c) { card.appendChild(copyRow(c)); });
+          if (o.copies.length > 3) card.appendChild(el('div', 'copy-sub', '같은 책이 ' + (o.copies.length - 3) + '권 더 있어요'));
+        }
         body.appendChild(card);
       });
     }
@@ -1700,12 +1775,75 @@
   /* 소장 위치 문자열에 고른 도서관 이름이 들어 있는지 (지역 통합 검색용) */
   function normLocText(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
 
+  /* '국채보상운동기념도서관'처럼 다른 이름으로 표시되는 곳의 별칭 */
+  var LIB_ALIAS = {
+    '국채보상운동기념도서관': ['국채보상', '중앙'],
+    '국채보상운동기념회관': ['국채보상', '중앙'],
+    '대구광역시립중앙도서관': ['중앙'],
+    '2.28민주운동기념회관': ['2.28', '228'],
+    '2.28학생도서관': ['2.28', '228']
+  };
+
+  /* 도서관 이름에서 '시립·구립·도서관·분관' 같은 꾸밈말을 뗀 핵심 이름들.
+     예) '수성구립파동도서관' → '파동', '강남도서관' → '강남' */
+  function libNameVariants(name) {
+    var raw = String(name || '');
+    /* '국채보상운동기념도서관(중구)'처럼 괄호로 지역을 달아 둔 이름은 괄호를 뗍니다 */
+    var flat = raw.replace(/\s+/g, '').replace(/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '');
+    var out = [];
+    function push(v) {
+      var n = normLocText(v);
+      if (n && n.length >= 2 && out.indexOf(n) < 0) out.push(n);
+    }
+    push(raw);
+    push(flat);
+    var core = flat.replace(/(서울특별시|서울시|부산광역시|대구광역시|인천광역시|광주광역시|대전광역시|울산광역시|세종특별자치시|경기도|강원특별자치도|강원도|충청북도|충청남도|전북특별자치도|전라북도|전라남도|경상북도|경상남도|제주특별자치도|제주도)/g, '')
+      .replace(/(통합|시립|구립|군립|도립|교육청|평생학습관|문화정보도서관|문화정보|정보도서관|작은도서관|어린이도서관|어린이|청소년|분관|도서관|문고|기념관|회관)/g, '');
+    if (core && core !== flat) push(core);
+    (LIB_ALIAS[flat] || LIB_ALIAS[raw.replace(/\s+/g, '')] || []).forEach(push);
+    return out;
+  }
+
+  /* 소장 위치에 붙는 대괄호 이름표 — '[파동]', '[중앙]', '[용학]' */
+  function locTagNames(loc) {
+    var m = String(loc || '').match(/\[[^\]]{1,14}\]/g) || [];
+    return m.map(function (x) { return normLocText(x.replace(/[\[\]]/g, '')); });
+  }
+
   function copyIsMine(loc, name) {
-    var a = normLocText(loc), b = normLocText(name);
-    if (!a || !b) return false;
-    if (a.indexOf(b) >= 0) return true;
-    var b2 = b.replace(/도서관$/, '');
-    return b2.length >= 2 && a.indexOf(b2) >= 0;
+    var a = normLocText(loc);
+    if (!a) return false;
+    var tags = locTagNames(loc);
+    var vars = libNameVariants(name);
+    for (var i = 0; i < vars.length; i++) {
+      var b = vars[i];
+      if (a.indexOf(b) >= 0) return true;
+      for (var j = 0; j < tags.length; j++) {
+        var t = tags[j];
+        if (t && (t.indexOf(b) >= 0 || b.indexOf(t) >= 0)) return true;
+      }
+    }
+    return false;
+  }
+
+  /* 고른 도서관 이름을 정렬 기준으로 쓸지 — 통합 항목('… · 18곳')은 쓰지 않습니다 */
+  function pickFilterName(info) {
+    if (!info) return '';
+    var nm = String(info.name || '').trim();
+    if (!nm) return '';
+    if (info.nw) return nm;                       // 전국 목록의 개별 도서관
+    if (info.key === 'daegu-beomeo' || info.key === 'daegu-suseong') return nm;
+    return '';
+  }
+
+  /* 소장본 정렬 점수: 내 도서관(+4) → 대출가능(+2) → 제목 정확도(0~3 → 높을수록 앞) */
+  function copySortKey(c, wantTitle, filterName) {
+    if (!c) return 0;
+    var score = 0;
+    if (filterName && copyIsMine(c.location, filterName)) score += 4;
+    if (isCopyAvail(c)) score += 2;
+    score += (3 - titleScore(c.title, wantTitle));
+    return score;
   }
 
   /* 소장본 한 건: 청구기호 박스 + 자료실 위치 (나머지 원문 정보는 보여 주지 않습니다) */

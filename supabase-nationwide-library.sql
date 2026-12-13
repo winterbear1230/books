@@ -16,9 +16,12 @@
 --    (여러 번 실행해도 안전합니다 — 모두 create ... if not exists / or replace)
 --
 --  지금 실시간 조회가 되는 곳 (nw_library_list 로 확인)
---    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 14곳 / 중랑구립 6곳 / 중구립 19곳
+--    서울  서울도서관 / 서울특별시교육청 통합도서관 23곳 / 강남구립 14곳 / 중랑구립 6곳 /
+--          마포구립 6곳 / 용산구립 2곳 / 서대문구립 3곳
+--          (중구립은 누리집 인증서 문제로 서버가 못 읽어 사이트 바로 열기로 안내)
 --    인천  인천광역시 통합도서관 8곳 (인천·청라국제·청라호수·영종하늘·마전·송도국제기구·시청 자료실)
---    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳
+--    경기  경기도교육청 통합도서관 11곳 / 파주시립 21곳 / 성남시립 18곳 / 용인시립 19곳 /
+--          고양시립 18곳 / 오산시립 7곳 / 포천시립 7곳 / 연천군립 2곳
 --    대구  시립·구립(범어·수성·중앙·달성 등) / 부산 시립 통합 / 울산 시 전체
 --    광주  전남광주통합특별시교육청 통합도서관 6곳
 --    경북  경상북도교육청 통합도서관 25곳
@@ -412,9 +415,18 @@ insert into private.nw_libraries (lib_key, region, name, site, built, note) valu
   ('jge',    '광주', '전남광주통합특별시교육청 통합도서관 · 6곳', 'https://lib.jge.go.kr/main/site/search/bookSearch.do?search_txt=', true, null),
   ('gn',     '서울', '강남구립도서관 · 27곳', 'https://library.gangnam.go.kr/intro/index.do', true, null),
   ('jungnang', '서울', '중랑구립도서관 · 6곳', 'https://jungnanglib.seoul.kr/intro/index.do', true, '동네 작은도서관 소장본까지 함께 나와요'),
-  ('junggu', '서울', '중구립도서관 · 19곳', 'https://www.junggulib.or.kr/index.do', true, '스마트도서관 소장본까지 함께 나와요'),
+  ('junggu', '서울', '중구립도서관 · 19곳', 'https://www.junggulib.or.kr/index.do', false, '누리집 인증서 문제로 서버 자동 조회가 막혀 있어요. 사이트에서 직접 확인해 주세요'),
   ('paju',   '경기', '파주시립도서관 · 21곳', 'https://lib.paju.go.kr/jalib/index.do', true, null),
-  ('gbelib', '경북', '경상북도교육청 통합도서관 · 25곳', 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&search_text=', true, '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요. 고른 도서관에 없으면 같은 책을 가진 다른 경북교육청 도서관 소장본이 나올 수 있어요')
+  ('gbelib', '경북', '경상북도교육청 통합도서관 · 25곳', 'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&search_text=', true, '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요. 고른 도서관에 없으면 같은 책을 가진 다른 경북교육청 도서관 소장본이 나올 수 있어요'),
+  ('snlib',   '경기', '성남시립도서관 · 18곳', 'https://www.snlib.go.kr/intro/index.do', true, null),
+  ('yongin',  '경기', '용인시립도서관 · 19곳', 'https://lib.yongin.go.kr/intro/index.do', true, null),
+  ('goyang',  '경기', '고양시립도서관 · 18곳', 'https://www.goyanglib.or.kr/center/index.do', true, null),
+  ('osan',    '경기', '오산시립도서관 · 7곳', 'https://osanlibrary.go.kr/intro/index.do', true, null),
+  ('pocheon', '경기', '포천시립도서관 · 7곳', 'https://lib.pocheon.go.kr/intro/index.do', true, null),
+  ('yeoncheon','경기', '연천군립도서관 · 2곳', 'http://library.yeoncheon.go.kr', true, null),
+  ('mapo',    '서울', '마포구립도서관 · 6곳', 'https://mplib.mapo.go.kr/mcl/index.do', true, null),
+  ('yslib',   '서울', '용산구립도서관 · 2곳', 'https://www.yslibrary.or.kr/dream/index.do', true, null),
+  ('sdm',     '서울', '서대문구립도서관 · 3곳', 'http://lib.sdm.or.kr', true, null)
 on conflict (lib_key) do update
   set region = excluded.region, name = excluded.name, site = excluded.site,
       built = excluded.built, note = excluded.note;
@@ -448,6 +460,8 @@ revoke all on table private.nw_lib_cache from public, anon, authenticated;
 -- 예전 파서가 남긴 잘못된 캐시(status 는 '대출가능'인데 available 값이 false)를 지웁니다.
 -- 이 파일을 Run 하는 순간의 캐시만 남기고 모두 비웁니다(1회성 정리).
 delete from private.nw_lib_cache where created_at < now() - interval '1 minute';
+-- 파서(소장 위치·청구기호 뽑기)를 고친 도서관은 예전에 잘못 뽑아 둔 캐시를 바로 지웁니다.
+delete from private.nw_lib_cache where lib_key in ('jungnang', 'junggu');
 
 create table if not exists private.nw_lib_jobs (
   request_id bigint primary key,
@@ -528,6 +542,39 @@ as $$
     when p_lib = 'gbelib'           then jsonb_build_object('m', 'GET', 'url',
       'https://www.gbelib.kr/gbelib/intro/totalSearch/index.do?menu_idx=150&total_search_type=TOTAL'
       || '&search_text=' || private.nw_urlencode(p_q))
+    -- 성남 / 마포 / 포천 / 용산 / 연천: 목록 한 줄에 소장본 한 권이 바로 오는 누리집
+    when p_lib = 'snlib'            then jsonb_build_object('m', 'GET', 'url',
+      'https://www.snlib.go.kr/intro/plusSearchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'mapo'             then jsonb_build_object('m', 'GET', 'url',
+      'https://mplib.mapo.go.kr/mcl/PGM3007/plusSearchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'pocheon'          then jsonb_build_object('m', 'GET', 'url',
+      'https://lib.pocheon.go.kr/intro/plusSearchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'yslib'            then jsonb_build_object('m', 'GET', 'url',
+      'https://www.yslibrary.or.kr/dream/searchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    when p_lib = 'yeoncheon'        then jsonb_build_object('m', 'GET', 'url',
+      'http://library.yeoncheon.go.kr/searchResultList.do?searchType=SIMPLE&searchKey=TITLE'
+      || '&searchCategory=BOOK&viewType=LIST&searchPubFormCode=MO&currentPageNo=1&searchDisplay=20'
+      || '&searchManageCode=ALL&searchKeyword=' || private.nw_urlencode(p_q))
+    -- 용인 / 고양 / 오산 / 서대문: 같은 누리집 계열이지만 검색 주소와 인자가 다릅니다
+    --   (searchLibraryArr 를 빈 값으로 꼭 보내야 전체 도서관을 찾습니다)
+    when p_lib in ('yongin', 'goyang', 'osan', 'sdm') then jsonb_build_object('m', 'GET', 'url',
+      case p_lib
+        when 'yongin' then 'https://lib.yongin.go.kr/intro/plusSearchResultList.do?'
+        when 'goyang' then 'https://www.goyanglib.or.kr/center/program/searchResultList.do?'
+        when 'osan'   then 'https://osanlibrary.go.kr/intro/program/plusSearchResultList.do?'
+        else               'http://lib.sdm.or.kr/sdmlib/program/searchResultList.do?'
+      end
+      || 'searchType=SIMPLE&searchCategory=BOOK&searchKey=TITLE&searchSort=KEY&searchOrder=DESC'
+      || '&searchRecordCount=20&searchBookClass=ALL&currentPageNo=1&viewStatus=TEXT&preSearchKey=TITLE'
+      || '&reSearchYn=N&searchLibraryArr=&searchRoom=&searchKeyword=' || private.nw_urlencode(p_q))
     else null
   end;
 $$;
@@ -1321,9 +1368,10 @@ begin
 end;
 $$;
 
--- 중랑구립·중구립: 목록 한 칸(div.bookArea)이 소장본 한 권
---   book_name(국문화 제목) / info02(청구기호) / info03(동·자료실) / 상태(div.status 또는 info04)
-create or replace function private.nw_parse_jungnang(p_html text, p_query text)
+-- 목록 한 칸(div.bookArea)이 소장본 한 권인 누리집 (중랑구립·용인시립·고양시립·오산시립·서대문구립)
+--   제목(book_name) / 청구기호(분류번호-저자기호) / 소장 위치(info03 또는 소장도서관·소장위치) / 대출 상태
+--   한 칸은 </li> 에서 끝납니다. 페이지 끝의 footer·script 까지 딸려 오지 않게 그 지점에서 자릅니다.
+create or replace function private.nw_parse_jnet(p_html text, p_query text)
 returns jsonb
 language plpgsql
 immutable
@@ -1335,12 +1383,14 @@ declare
   v_kor   text;
   v_title text;
   v_loc   text;
-  v_cb    text;
+  v_room  text;
   v_call  text;
   v_stat  text;
+  v_seen  text[] := '{}';
   v_out   jsonb := '[]'::jsonb;
   i int;
   n int;
+  k int;
 begin
   if p_html is null or position('class="bookArea"' in p_html) = 0 then
     return '[]'::jsonb;
@@ -1351,31 +1401,63 @@ begin
 
   for i in 2 .. n loop
     v_block := v_parts[i];
+    k := position('</li>' in v_block);
+    if k > 0 then v_block := left(v_block, k - 1); end if;
 
-    v_head := substring(v_block from 'class="book_name">(.*?)</a>');
+    v_head := substring(v_block from 'class="book_name"[^>]*>(.*?)</a>');
     if v_head is null then continue; end if;
-    v_kor := substring(v_head from '<span class="kor on">(.*?)</span>');
+    v_kor   := substring(v_head from '<span class="kor on">(.*?)</span>');
     v_title := regexp_replace(coalesce(v_kor, v_head), '<[^>]*>', ' ', 'g');
     v_title := btrim(regexp_replace(replace(replace(v_title, '&amp;', '&'), '&nbsp;', ' '), '\s+', ' ', 'g'));
+    v_title := btrim(regexp_replace(v_title, '^(도서|비도서|전자책|연속간행물|단행본)\s+', ''));
+    v_title := btrim(regexp_replace(v_title, '^[0-9]{1,3}\.\s*', ''));
     if length(v_title) = 0 then continue; end if;
 
-    -- 청구기호는 info02 안쪽에 있습니다. 중구는 <p class="mobileHide">에, 중랑은 첫 <p>에 옵니다.
-    v_cb := substring(v_block from 'info02[^>]*>\s*<div>(.*?)</div>');
-    v_call := substring(v_cb from '<p[^>]*class="mobileHide"[^>]*>\s*([^<]*)');
-    if v_call is null then
-      v_call := substring(v_cb from '<p>([^<]*)');
+    -- 청구기호: 출판사·발행년도 칸(info02) 안에서 '분류번호-저자기호' 꼴의 첫 값을 씁니다
+    v_room := substring(v_block from 'info02[^>]*>(.*?)(info03|bookBtnWrap|bookDetailInfo|</li>)');
+    if v_room is null then
+      v_room := substring(v_block from '<div class="book_info(.*?)(info03|bookBtnWrap|bookDetailInfo|</li>)');
     end if;
+    if v_room is null then v_room := v_block; end if;
+    v_call := substring(v_room from '([0-9]{2,3}(\.[0-9]{1,3})?-[^<>[:space:]]{1,20})');
     v_call := btrim(regexp_replace(replace(coalesce(v_call, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+    v_room := null;
 
-    v_loc := substring(v_block from 'info03[^>]*>\s*<div>(.*?)</div>');
-    v_loc := btrim(regexp_replace(replace(coalesce(v_loc, ''), '&nbsp;', ' '), '<[^>]*>', ' ', 'g'));
-    v_loc := btrim(regexp_replace(v_loc, '\s+', ' ', 'g'));
+    -- 소장 위치: 오산처럼 '소장도서관·소장위치'로 나뉜 곳과 info03 한 칸인 곳을 함께 받습니다
+    if position('소장도서관' in v_block) > 0 then
+      v_loc := substring(v_block from '소장도서관:\s*</span>\s*([^<]*)');
+      v_room := substring(v_block from '소장위치:\s*</span>\s*([^<]*)');
+      v_loc := regexp_replace(replace(coalesce(v_loc, ''), '&nbsp;', ' '), '\s+', ' ', 'g');
+      v_room := regexp_replace(replace(coalesce(v_room, ''), '&nbsp;', ' '), '\s+', ' ', 'g');
+      v_loc := btrim(v_loc || ' ' || v_room);
+    else
+      v_loc := substring(v_block from 'info03[^>]*>\s*<p class="kor on">(.*?)</p>');
+      if v_loc is null then
+        v_loc := substring(v_block from 'info03[^>]*>(.*?)(</div>|<div class="book|<div class="bookBtnWrap|<div class="bookDetailInfo)');
+      end if;
+      v_loc := regexp_replace(replace(coalesce(v_loc, ''), '&nbsp;', ' '), '<[^>]*>', ' ', 'g');
+      v_loc := btrim(regexp_replace(v_loc, '\s+', ' ', 'g'));
+    end if;
 
-    v_stat := substring(v_block from '<div class="status">\s*<p>([^<]*)');
+    -- 대출 상태: <div class="status"> · <span class="status"> · sRent1/2 순서로 봅니다
+    v_stat := substring(v_block from '<div class="status[^"]*">\s*<p>\s*([^<]*)');
     if v_stat is null then
-      v_stat := substring(v_block from 'info04[^>]*>\s*<div>\s*<p[^>]*>\s*([^<]*)');
+      v_stat := substring(v_block from '<span class="status">\s*<strong>\s*([^<]*)');
+    end if;
+    if v_stat is null then
+      if position('sRent1' in v_block) > 0 then
+        v_stat := '대출가능';
+      elsif position('sRent2' in v_block) > 0 then
+        v_stat := '대출불가';
+      end if;
     end if;
     v_stat := btrim(regexp_replace(replace(coalesce(v_stat, ''), '&nbsp;', ' '), '\s+', ' ', 'g'));
+
+    -- 같은 소장본(청구기호+자료실)이 두 번 나오면 한 번만 보여 줍니다
+    if length(v_call) + length(v_loc) > 0 then
+      if v_call || '|' || v_loc = any (v_seen) then continue; end if;
+      v_seen := v_seen || (v_call || '|' || v_loc);
+    end if;
 
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'title', v_title, 'call_no', v_call, 'location', v_loc, 'reg_no', '',
@@ -1387,6 +1469,7 @@ begin
   return v_out;
 end;
 $$;
+drop function if exists private.nw_parse_jungnang(text, text);
 
 -- 경북교육청 통합도서관 1단계: 통합검색 목록 한 줄 = 한 도서관의 소장본
 --   제목 / 소속도서관 / 청구기호 / vLoca(소장처)·vCtrl(서지키)
@@ -1504,7 +1587,7 @@ revoke all on function private.nw_parse_incheon(text, text) from public, anon, a
 revoke all on function private.nw_parse_goe(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_jge(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_bookstat(text, text) from public, anon, authenticated;
-revoke all on function private.nw_parse_jungnang(text, text) from public, anon, authenticated;
+revoke all on function private.nw_parse_jnet(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_gbelib_list(text, text) from public, anon, authenticated;
 revoke all on function private.nw_parse_gbelib_detail(text, text) from public, anon, authenticated;
 
@@ -1823,8 +1906,10 @@ begin
       when v_lib = 'jeju'                              then private.nw_parse_jeju(v_body, v_q)
       when v_lib = 'cne'                               then private.nw_parse_cne(v_body, v_q)
       when v_lib = 'jge'                               then private.nw_parse_jge(v_body, v_q)
-      when v_lib in ('gn', 'paju')                     then private.nw_parse_bookstat(v_body, v_q)
-      when v_lib in ('jungnang', 'junggu')             then private.nw_parse_jungnang(v_body, v_q)
+      when v_lib in ('gn', 'paju', 'snlib', 'mapo', 'pocheon', 'yslib', 'yeoncheon')
+                                                      then private.nw_parse_bookstat(v_body, v_q)
+      when v_lib in ('jungnang', 'yongin', 'goyang', 'osan', 'sdm')
+                                                      then private.nw_parse_jnet(v_body, v_q)
       when v_lib = 'gbelib'                            then private.nw_parse_gbelib_detail(v_body, v_q)
       else '[]'::jsonb
     end;

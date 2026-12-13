@@ -28,11 +28,17 @@
 
   /* 지원 도서관 — built:true 인 곳만 실시간 조회가 됩니다. */
   var LIBS = [
-    { key: 'seoul',    region: '서울', name: '서울도서관', built: false,
+    { key: 'seoul',    region: '서울', name: '서울도서관', built: true,
+      note: '책마다 소장 상세를 한 번 더 받아 와서 조금 느릴 수 있어요.',
       site: 'https://lib.seoul.go.kr/main/searchBrief?st=KWRD&si=TOTAL&sts=Y&searchType=&q=' },
+    { key: 'sen',      region: '서울', name: '서울특별시교육청 통합도서관 · 23곳', built: true,
+      note: '정독·남산·종로·송파·양천 등 서울교육청 도서관 23곳을 함께 찾아요.',
+      site: 'https://lib.sen.go.kr/lib/intro/search/index.do?menu_idx=40&editMode=normal&search_type=titlecollquery&officeNm=%EC%A0%84%EC%B2%B4&mainSearchType=on&search_text=' },
     { key: 'busan',  region: '부산', name: '부산도서관 · 시립 통합', built: true,
       site: 'https://library.busan.go.kr/busanlibrary/intro/search/index.do?menu_idx=9&booktype=BOOK&search_text=' },
-    { key: 'incheon',  region: '인천', name: '인천광역시립도서관', built: false,
+    { key: 'incheon',  region: '인천', name: '인천광역시 통합도서관 · 8곳', built: true,
+      engine: 'incheon',
+      note: '인천·청라국제·청라호수·영종하늘·마전·송도국제기구 등 8곳을 함께 찾아요.',
       site: 'https://www.incheonlib.go.kr/itg/sch/ssch/list.do?mnidx=664&searchKeyword=' },
     { key: 'daegu-beomeo',  region: '대구',   name: '범어도서관', built: true,
       note: '도서관 서버가 느릴 때는 조회가 시간 초과될 수 있어요.',
@@ -49,7 +55,8 @@
       site: 'https://library.ulsan.go.kr/lib/lib/unit/search/localList.do?searchword=' },
     { key: 'sejong',   region: '세종', name: '세종시립도서관', built: false,
       site: 'https://lib.sejong.go.kr/' },
-    { key: 'gyeonggi', region: '경기', name: '경기도교육청 통합도서관', built: false,
+    { key: 'gyeonggi', region: '경기', name: '경기도교육청 통합도서관 · 11곳', built: true,
+      engine: 'goe',
       site: 'https://lib.goe.go.kr/lib/intro/search/index.do?menu_idx=10&search_text=' },
     { key: 'gyeongnam', region: '경남', name: '경남교육청 통합도서관', built: false,
       site: 'https://lib.gne.go.kr/' },
@@ -100,7 +107,8 @@
 
   /* 서버(nw_library_list)가 알려 주는 실시간 조회 가능 목록.
      새 SQL을 아직 넣지 않은 서버라면 함수가 없으므로, 아래 기본 목록만 씁니다. */
-  var LIVE_FALLBACK = { busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1 };
+  var LIVE_FALLBACK = { seoul: 1, sen: 1, incheon: 1, goe: 1,
+                        busan: 1, 'daegu-beomeo': 1, 'daegu-suseong': 1, jeju: 1, cne: 1, ulsan: 1 };
   var serverLive = null;        // null = 모름(기본 목록 사용) / 객체 = 서버가 알려 준 목록
   var serverLiveAsked = false;
   var liveDenied = {};          // 서버가 모른다고 답한 엔진(다시 물어보지 않음)
@@ -109,7 +117,10 @@
     if (!engine) return false;
     if (liveDenied[engine]) return false;
     if (serverLive) return !!serverLive[engine];
-    return !!LIVE_FALLBACK[engine];
+    if (LIVE_FALLBACK[engine]) return true;
+    /* sen:111020 · incheon:md · goe:ma 처럼 지역 통합도서관의 한 곳이면 앞부분으로 판단 */
+    var head = String(engine).split(':')[0];
+    return !!LIVE_FALLBACK[head];
   }
 
   function askServerLibraries() {
@@ -604,9 +615,9 @@
   /* ============================================================
      7. 책장 그리기
      ============================================================ */
-  /* 한 줄에 5권 고정 — 폰 390px 폭에서도 5권이 겹치지 않게 크기를 맞춤 */
+  /* 한 줄에 4권 고정 — 폰 390px 폭에서도 4권이 겹치지 않게 크기를 맞춤 */
   function perRow(width) {
-    return 5;
+    return 4;
   }
 
   function render() {
@@ -1330,7 +1341,7 @@
     if (!info) { toast('도서관을 먼저 골라 주세요'); return; }
 
     /* 실시간 엔진: 전국 목록의 도서관은 engine 값으로 서버에 물어봅니다 */
-    var engine = info.nw ? String(info.engine || '') : (info.built ? info.key : '');
+    var engine = String(info.engine || (info.nw ? '' : (info.built ? info.key : '')));
     var live = liveOk(engine);
 
     var selCount = Object.keys(state.wishSel).filter(function (k) { return state.wishSel[k]; }).length;
